@@ -69,9 +69,10 @@
 
     // The two pictures on the wall: white until hovered, then the photo fades in.
     // Sizes are relative to a base height: left is portrait, right is landscape and wider.
+    // dx / dy nudge each picture off the centre line (+dx right, +dy up) for an irregular hang.
     const PICTURES = [
-      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0 },
-      { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', w: 1.2, h: 0.75 },
+      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0, dx: -0.3, dy: 0.18 },
+      { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', w: 1.2, h: 0.75, dx: 0, dy: -0.2 },
     ];
     const GAP = 0.55;     // space between pictures, relative to the base height
     const FRAME = 0.012;  // border thickness, relative to the base height
@@ -140,7 +141,8 @@
       PICTURES.forEach((p) => {
         const w = p.w * base;
         const h = p.h * base;
-        const x = (cursor + p.w / 2) * base;
+        const x = (cursor + p.w / 2 + p.dx) * base;
+        const y = p.dy * base;
         cursor += p.w + GAP;
 
         // Thin frame, then the white canvas, then the photo on top (invisible until hover).
@@ -148,15 +150,15 @@
           new THREE.PlaneGeometry(w + frame * 2, h + frame * 2),
           new THREE.MeshBasicMaterial({ color: 0xe6e1dc, toneMapped: false })
         );
-        frameMesh.position.set(x, 0, 0);
+        frameMesh.position.set(x, y, 0);
         const white = new THREE.Mesh(
           new THREE.PlaneGeometry(w, h),
           new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
         );
-        white.position.set(x, 0, h * 0.002);
+        white.position.set(x, y, h * 0.002);
         const photoMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false });
         const photo = new THREE.Mesh(new THREE.PlaneGeometry(w, h), photoMat);
-        photo.position.set(x, 0, h * 0.004);
+        photo.position.set(x, y, h * 0.004);
         group.add(frameMesh, white, photo);
 
         texLoader.load(p.src, (tex) => {
