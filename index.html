@@ -68,11 +68,13 @@
     import { GLTFLoader } from './vendor/GLTFLoader.js';
 
     // The two pictures on the wall: white until hovered, then the photo fades in.
+    // Sizes are relative to a base height: left is portrait, right is landscape and wider.
     const PICTURES = [
-      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida' },
-      { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara' },
+      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0 },
+      { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', w: 1.2, h: 0.75 },
     ];
-    const PICTURE_ASPECT = 4 / 5; // width / height
+    const GAP = 0.55;     // space between pictures, relative to the base height
+    const FRAME = 0.012;  // border thickness, relative to the base height
 
     const canvas = document.getElementById('room');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -124,19 +126,22 @@
       normal.normalize();
       if (normal.dot(raycaster.ray.direction) > 0) normal.negate(); // face the camera
 
-      const h = Math.min(size.y * 0.32, hit.distance * 0.5);
-      const w = h * PICTURE_ASPECT;
-      const gap = w * 0.25;
-      const frame = h * 0.035;
+      const base = Math.min(size.y * 0.3, hit.distance * 0.45);
+      const frame = base * FRAME;
+      const totalW = PICTURES.reduce((s, p) => s + p.w, 0) + GAP * (PICTURES.length - 1);
+      let cursor = -totalW / 2;
 
       const group = new THREE.Group();
-      group.position.copy(hit.point).addScaledVector(normal, h * 0.01);
+      group.position.copy(hit.point).addScaledVector(normal, base * 0.01);
       group.lookAt(group.position.clone().add(normal));
       scene.add(group);
 
       const texLoader = new THREE.TextureLoader();
-      PICTURES.forEach((p, i) => {
-        const x = (i - (PICTURES.length - 1) / 2) * (w + gap);
+      PICTURES.forEach((p) => {
+        const w = p.w * base;
+        const h = p.h * base;
+        const x = (cursor + p.w / 2) * base;
+        cursor += p.w + GAP;
 
         // Thin frame, then the white canvas, then the photo on top (invisible until hover).
         const frameMesh = new THREE.Mesh(
@@ -155,7 +160,7 @@
         group.add(frameMesh, white, photo);
 
         texLoader.load(p.src, (tex) => {
-          coverTexture(tex, PICTURE_ASPECT);
+          coverTexture(tex, p.w / p.h);
           photoMat.map = tex;
           photoMat.needsUpdate = true;
         });
