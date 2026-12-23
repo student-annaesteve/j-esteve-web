@@ -71,7 +71,7 @@
     // Sizes are relative to a base height: left is portrait, right is landscape and wider.
     // dx / dy nudge each picture off the centre line (+dx right, +dy up) for an irregular hang.
     const PICTURES = [
-      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0, dx: -0.3, dy: 0.18 },
+      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0, dx: -0.5, dy: 0.18 },
       { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', w: 1.2, h: 0.75, dx: 0, dy: -0.2 },
     ];
     const GAP = 0.55;     // space between pictures, relative to the base height
@@ -127,7 +127,7 @@
       normal.normalize();
       if (normal.dot(raycaster.ray.direction) > 0) normal.negate(); // face the camera
 
-      const base = Math.min(size.y * 0.3, hit.distance * 0.45);
+      const base = Math.min(size.y * 0.38, hit.distance * 0.57);
       const frame = base * FRAME;
       const totalW = PICTURES.reduce((s, p) => s + p.w, 0) + GAP * (PICTURES.length - 1);
       let cursor = -totalW / 2;
