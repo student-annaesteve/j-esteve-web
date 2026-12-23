@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.Esteve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,900,100,1&family=Archivo:wght@800&display=swap" rel="stylesheet">
+<style>
+  :root { --brown: #4a4038; --white: #ffffff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--white);
+    color: var(--brown);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 64px 16px;
+  }
+  header { text-align: center; margin-bottom: 56px; }
+  h1 {
+    font-family: "Fraunces", "Cooper Black", serif;
+    font-weight: 900;
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    font-size: clamp(64px, 14vw, 160px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .tagline {
+    font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 800;
+    font-size: clamp(12px, 2vw, 18px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 12px;
+  }
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .tile {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background: var(--white);
+    border: 1px solid rgba(74, 64, 56, 0.15);
+    overflow: hidden;
+  }
+  .tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .tile:hover img, .tile:focus img { opacity: 1; }
+  @media (max-width: 600px) {
+    .gallery { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>J.Esteve</h1>
+    <p class="tagline">Objects · Lighting · Fashion</p>
+  </header>
+  <main class="gallery">
+    <div class="tile" tabindex="0"><img src="images/2.png" alt="Lámpara de pelo blanco encendida"></div>
+    <div class="tile" tabindex="0"><img src="images/3.png" alt="Corsé Lamp — Ilumina como tu lámpara"></div>
+  </main>
+</body>
+</html>
