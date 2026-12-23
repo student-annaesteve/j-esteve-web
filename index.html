@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J.Esteve</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,900,100,1&family=Archivo:wght@800&display=swap" rel="stylesheet">
 <style>
   :root { --brown: #4a4038; --white: #ffffff; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -20,22 +17,8 @@
     padding: 64px 16px;
   }
   header { text-align: center; margin-bottom: 56px; }
-  h1 {
-    font-family: "Fraunces", "Cooper Black", serif;
-    font-weight: 900;
-    font-variation-settings: "SOFT" 100, "WONK" 1;
-    font-size: clamp(64px, 14vw, 160px);
-    line-height: 1;
-    letter-spacing: -0.02em;
-  }
-  .tagline {
-    font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
-    font-weight: 800;
-    font-size: clamp(12px, 2vw, 18px);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-top: 12px;
-  }
+  h1 { line-height: 0; }
+  .logo { width: min(560px, 100%); height: auto; }
   .gallery {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -65,8 +48,7 @@
 </head>
 <body>
   <header>
-    <h1>J.Esteve</h1>
-    <p class="tagline">Objects · Lighting · Fashion</p>
+    <h1><img class="logo" src="images/logo.png" alt="J.Esteve — Objects · Lighting · Fashion"></h1>
   </header>
   <main class="gallery">
     <div class="tile" tabindex="0"><img src="images/2.png" alt="Lámpara de pelo blanco encendida"></div>
