@@ -71,7 +71,7 @@
     // Sizes are relative to a base height: left is portrait, right is landscape and wider.
     // dx / dy nudge each picture off the centre line (+dx right, +dy up) for an irregular hang.
     const PICTURES = [
-      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0, dx: -0.5, dy: 0.18 },
+      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0, dx: -0.5, dy: 0.18, href: 'lamp.html' },
       { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', w: 1.2, h: 0.75, dx: 0, dy: -0.2 },
     ];
     const GAP = 0.55;     // space between pictures, relative to the base height
@@ -167,7 +167,7 @@
           photoMat.needsUpdate = true;
         });
 
-        const entry = { photo, target: 0 };
+        const entry = { photo, target: 0, href: p.href };
         white.userData.picture = entry;
         pictures.push(entry);
         hitTargets.push(white);
@@ -237,12 +237,16 @@
     const stop = (e) => {
       dragging = false;
       canvas.classList.remove('dragging');
-      if (e.pointerType !== 'mouse' && moved < 6) {
-        // A tap on touch screens toggles the picture.
-        const entry = pictureAt(e);
+      const entry = pictureAt(e);
+      const click = moved < 6;
+      if (e.pointerType === 'mouse') {
+        // A click (not a drag) on a picture with a page opens it.
+        if (click && entry && entry.href) { window.location.href = entry.href; return; }
+        setHover(entry);
+      } else if (click) {
+        // Touch: first tap reveals the picture, a second tap opens its page.
+        if (entry && entry.target === 1 && entry.href) { window.location.href = entry.href; return; }
         setHover(entry && entry.target === 0 ? entry : null);
-      } else if (e.pointerType === 'mouse') {
-        setHover(pictureAt(e));
       }
     };
     canvas.addEventListener('pointerup', stop);

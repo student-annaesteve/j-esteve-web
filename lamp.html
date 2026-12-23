@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.Esteve — Lamp</title>
+<style>
+  :root { --brown: #4a4038; --white: #ffffff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--white);
+    color: var(--brown);
+    overflow: hidden;
+  }
+  /* 360° mountain panorama fills the screen */
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  #scene.dragging { cursor: grabbing; }
+  /* Logo in the top-left corner, links back to the main page */
+  .home {
+    position: fixed;
+    top: 24px;
+    left: 24px;
+    z-index: 1;
+    display: block;
+    line-height: 0;
+  }
+  .logo { width: min(180px, 45vw); height: auto; }
+  @media (max-width: 600px) {
+    .home { top: 16px; left: 16px; }
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Paisaje de montaña 360°: arrastra para girar"></canvas>
+
+  <a class="home" href="index.html" aria-label="Volver a la página principal">
+    <img class="logo" src="images/logo.png" alt="J.Esteve — Objects · Lighting · Fashion">
+  </a>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RGBELoader } from './vendor/RGBELoader.js';
+
+    const canvas = document.getElementById('scene');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
+
+    // Camera sits in the centre of the panorama.
+    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 100);
+    camera.position.set(0, 0, 0);
+
+    const onTexture = (tex) => {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      scene.background = tex;
+    };
+    const loader = new RGBELoader();
+    if (window.MOUNTAINS_HDR_B64) {
+      // Preview build: the panorama is embedded in the page (no network allowed there).
+      const bytes = Uint8Array.from(atob(window.MOUNTAINS_HDR_B64), (c) => c.charCodeAt(0));
+      const data = loader.parse(bytes.buffer);
+      const tex = new THREE.DataTexture(data.data, data.width, data.height, THREE.RGBAFormat, data.type);
+      tex.colorSpace = THREE.LinearSRGBColorSpace;
+      tex.minFilter = tex.magFilter = THREE.LinearFilter;
+      tex.flipY = true;
+      tex.needsUpdate = true;
+      onTexture(tex);
+    } else {
+      loader.load('images/mountains.hdr', onTexture);
+    }
+
+    // Yaw only: turn around the vertical axis, no looking up or down.
+    let yaw = 0;
+    let targetYaw = 0;
+    let dragging = false;
+    let lastX = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add('dragging');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      targetYaw += (e.clientX - lastX) * 0.005;
+      lastX = e.clientX;
+    });
+    const stop = () => { dragging = false; canvas.classList.remove('dragging'); };
+    canvas.addEventListener('pointerup', stop);
+    canvas.addEventListener('pointercancel', stop);
+
+    function resize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    renderer.setAnimationLoop(() => {
+      yaw += (targetYaw - yaw) * 0.12;
+      camera.rotation.set(0, yaw, 0);
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
