@@ -25,18 +25,11 @@
   }
   #room.dragging { cursor: grabbing; }
   #room.over-picture { cursor: pointer; }
-  header {
-    position: fixed;
-    top: 40px;
-    left: 0;
-    right: 0;
-    z-index: 1;
-    text-align: center;
-    pointer-events: none; /* drags pass through to the room */
-    padding: 0 16px;
+  /* The title is painted on the artist's wall; this one is for search engines and screen readers only. */
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
   }
-  h1 { line-height: 0; }
-  .logo { width: min(280px, 70vw); height: auto; }
   .credit {
     position: fixed;
     right: 12px;
@@ -57,9 +50,7 @@
 <body>
   <canvas id="room" aria-label="Galería 3D: arrastra para girar, pasa el ratón por los cuadros"></canvas>
 
-  <header>
-    <h1><img class="logo" src="images/logo.png" alt="J.Esteve — Objects · Lighting · Fashion"></h1>
-  </header>
+  <h1 class="visually-hidden">J.Esteve — Objects · Lighting · Fashion</h1>
 
   <p class="credit">
     Room: <a href="https://sketchfab.com/3d-models/vr-moody-lighting-art-gallery-scene-06-00096961521145f9a8c964fd98c3dca0" target="_blank" rel="noopener">“VR Moody Lighting Art Gallery Scene 06”</a>
