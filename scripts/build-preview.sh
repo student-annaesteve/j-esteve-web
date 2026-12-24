@@ -38,6 +38,8 @@ npx -y @gltf-transform/cli@4.1.1 simplify --ratio 0.5 --error 0.001 models/print
   base64 < "$TMP/studio.glb" | tr -d '\n'
   printf '";\nwindow.PRINTER_B64="'
   base64 < "$TMP/printer.glb" | tr -d '\n'
+  printf '";\nwindow.SKATE_B64="'
+  base64 < models/skateboard.glb | tr -d '\n'
   printf '";\nwindow.createImageBitmap=undefined;\n'
 } > "$OUT/room-data.js"
 rm -rf "$TMP"

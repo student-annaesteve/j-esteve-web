@@ -82,6 +82,8 @@
     by Joshua Eiten, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
     · 3D printer: <a href="https://sketchfab.com/3d-models/ctc-3d-printer-56b524beaabb4d5ca2bfc18b20096316" target="_blank" rel="noopener">“CTC 3D Printer”</a>
     by anybody, <a href="http://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>
+    · Skateboard: <a href="https://sketchfab.com/3d-models/skateboard-daba6e30f78d4604b5167b2f83b0d162" target="_blank" rel="noopener">“Skateboard”</a>
+    by George.Levchenko, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
   </p>
 
   <script type="module">
@@ -507,6 +509,23 @@
     const printerSun = new THREE.DirectionalLight(0xffffff, 1.6);
     printerSun.position.set(-1, 3, -2);
     inside.scene.add(printerSun);
+    // The skateboard leaning on the wall with the astronaut picture (z = -2.83, floor at
+    // y = 0.05), right of the grey armchair: standing on its tail, top wheels on the wall.
+    const SKATE = { x: 2.05, wallZ: -2.83, floorY: 0.052, lean: THREE.MathUtils.degToRad(15) };
+    loadModel('models/skateboard.glb', window.SKATE_B64, (gltf) => {
+      const board = gltf.scene;           // 0.76 m long along x, wheels down (-y), width along z
+      board.rotation.z = Math.PI / 2;     // stand it up: length goes up, wheels face +x
+      const holder = new THREE.Group();
+      holder.add(board);
+      // Turn so the wheels face the wall (-z), then lean the top back onto the wall.
+      holder.rotation.y = Math.PI / 2;    // wheels (+x) now face -z, the wall
+      holder.updateMatrixWorld(true);
+      holder.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -SKATE.lean));   // top tips toward the wall
+      holder.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(holder);
+      holder.position.set(SKATE.x - (b.min.x + b.max.x) / 2, SKATE.floorY - b.min.y, SKATE.wallZ + 0.002 - b.min.z);
+      inside.scene.add(holder);
+    });
     loadModel('models/printer.glb', window.PRINTER_B64, (gltf) => {
       inside.printer = gltf.scene;
       inside.placePrinter();
