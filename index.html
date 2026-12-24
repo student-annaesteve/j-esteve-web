@@ -150,6 +150,35 @@
       tex.needsUpdate = true;
     }
 
+    // ---- The artist's wall: the J.Esteve artwork painted on the end wall ----
+    // Straight behind the starting view is the flat end wall between the pilasters.
+    const MURAL_YAW = THREE.MathUtils.degToRad(180);
+    function paintMural(room) {
+      raycaster.set(camera.position, new THREE.Vector3(-Math.sin(MURAL_YAW), 0, -Math.cos(MURAL_YAW)));
+      const hit = raycaster.intersectObject(room, true)[0];
+      if (!hit) return;
+      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+      normal.y = 0;
+      normal.normalize();
+      if (normal.dot(raycaster.ray.direction) > 0) normal.negate();
+
+      new THREE.TextureLoader().load('images/mural.png', (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        const height = hit.distance * 0.3;               // fills most of the wall's height
+        const width = height * (tex.image.width / tex.image.height);
+        const mural = new THREE.Mesh(
+          new THREE.PlaneGeometry(width, height),
+          // Slightly see-through so the wall's light and shade come through, like paint.
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false })
+        );
+        mural.position.copy(hit.point).addScaledVector(normal, hit.distance * 0.002);
+        mural.position.y -= height * 0.06;
+        mural.lookAt(mural.position.clone().add(normal));
+        scene.add(mural);
+      });
+    }
+
     function hangPictures(room, size) {
       // Find the picture wall.
       raycaster.set(camera.position, new THREE.Vector3(-Math.sin(WALL_YAW), 0, -Math.cos(WALL_YAW)));
@@ -235,6 +264,7 @@
       room.updateMatrixWorld(true);
 
       hangPictures(room, size);
+      paintMural(room);
     };
 
     const loader = new GLTFLoader();
