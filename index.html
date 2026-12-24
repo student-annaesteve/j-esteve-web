@@ -378,7 +378,7 @@
     }
 
     // ---- The 3D Yeti Lamp on the floor, under its picture: off, lights up on hover ----
-    const floorLamp = { lit: false, glow: 0, materials: [], light: null, hit: null, core: null };
+    const floorLamp = { lit: false, glow: 0, materials: [], light: null, hit: null, off: null, on: null };
     function loadModel(path, embedded, onLoad) {
       const l = new GLTFLoader();
       l.setMeshoptDecoder(MeshoptDecoder);       // the Yeti Lamp is meshopt-compressed
@@ -411,32 +411,32 @@
         model.updateMatrixWorld(true);
         const b = new THREE.Box3().setFromObject(model);
         model.position.y -= b.min.y;             // stand on the floor
-        // The model is the lamp switched on: a warm glowing core inside the fur.
-        // Off = core hidden; on = core shown and the fur glows warm, the stem a little less.
-        model.traverse((o) => {
-          if (!o.isMesh) return;
-          const m = o.material = o.material.clone();
-          if (/glow|diffuser|emission/i.test(o.name + m.name)) {
-            floorLamp.core = o;
-            o.visible = false;
-            m.userData.maxGlow = m.emissiveIntensity || 1;
-          } else {
-            m.emissive = new THREE.Color(0xffb067);
-            m.userData.maxGlow = /fur/i.test(m.name) ? 0.75 : 0.35;
-          }
-          m.emissiveIntensity = 0;
-          floorLamp.materials.push(m);
-        });
         holder.add(model);
+        return model;
+      };
+      // Two models with the same shape: the white lamp switched off (shown by default)
+      // and the warm lamp switched on, whose own glow fades in when it is lit.
+      loadModel('models/yetilamp-off.glb', window.YETILAMP_OFF_B64, (gltf) => {
+        floorLamp.off = prepare(gltf);
+        floorLamp.off.visible = floorLamp.glow <= 0.02;
         // Invisible box around the lamp for hover/tap (the fur mesh is too heavy to raycast).
-        const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+        const size = new THREE.Box3().setFromObject(floorLamp.off).getSize(new THREE.Vector3());
         const hit = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.y = size.y / 2;
         holder.add(hit);
         floorLamp.hit = hit;
-        return model;
-      };
-      loadModel('models/yetilamp.glb', window.YETILAMP_B64, prepare);
+      });
+      loadModel('models/yetilamp-on.glb', window.YETILAMP_ON_B64, (gltf) => {
+        floorLamp.on = prepare(gltf);
+        floorLamp.on.visible = false;
+        floorLamp.on.traverse((o) => {
+          if (!o.isMesh) return;
+          const m = o.material;
+          m.userData.maxGlow = m.emissiveIntensity;
+          m.emissiveIntensity = 0;
+          floorLamp.materials.push(m);
+        });
+      });
 
       // Warm glow on the wall and floor around the lamp.
       floorLamp.light = new THREE.PointLight(0xffb45a, 0, height * 6, 1.5);
@@ -561,7 +561,10 @@
       floorLamp.glow += ((floorLamp.lit ? 1 : 0) - floorLamp.glow) * 0.15;
       floorLamp.materials.forEach((m) => { m.emissiveIntensity = m.userData.maxGlow * floorLamp.glow; });
       if (floorLamp.light) floorLamp.light.intensity = 40 * floorLamp.glow;
-      if (floorLamp.core) floorLamp.core.visible = floorLamp.glow > 0.02;
+      if (floorLamp.on && floorLamp.off) {
+        floorLamp.on.visible = floorLamp.glow > 0.02;
+        floorLamp.off.visible = !floorLamp.on.visible;
+      }
       camera.updateMatrixWorld();
       if (studio.view && studio.res) studio.view.uniforms.res.value.copy(studio.res);
       renderStudio();
