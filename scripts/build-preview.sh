@@ -16,15 +16,20 @@ find images -maxdepth 1 \( -name "*.png" -o -name "*.jpg" \) -exec cp {} "$OUT/i
 # The Yeti Lamp is meshopt-compressed, and meshopt needs WebAssembly, which the
 # Paradev page CSP blocks. For the preview, write an uncompressed copy with the
 # fur thinned to 30% so it stays a reasonable size.
-TMP="$(mktemp -d)"; LAMP="$TMP/yetilamp.glb"
-npx -y @gltf-transform/cli@4.1.1 simplify --ratio 0.3 --error 0.01 models/yetilamp.glb "$LAMP" >/dev/null
+# There are two lamps (switched off and on), both thinned the same way.
+TMP="$(mktemp -d)"
+for state in off on; do
+  npx -y @gltf-transform/cli@4.1.1 simplify --ratio 0.3 --error 0.01 "models/yetilamp-$state.glb" "$TMP/yetilamp-$state.glb" >/dev/null
+done
 
 # Main page: gallery room model
 {
   printf 'window.ROOM_GLB_B64="'
   base64 < models/room.glb | tr -d '\n'
-  printf '";\nwindow.YETILAMP_B64="'
-  base64 < "$LAMP" | tr -d '\n'
+  printf '";\nwindow.YETILAMP_OFF_B64="'
+  base64 < "$TMP/yetilamp-off.glb" | tr -d '\n'
+  printf '";\nwindow.YETILAMP_ON_B64="'
+  base64 < "$TMP/yetilamp-on.glb" | tr -d '\n'
   printf '";\nwindow.createImageBitmap=undefined;\n'
 } > "$OUT/room-data.js"
 rm -rf "$TMP"
