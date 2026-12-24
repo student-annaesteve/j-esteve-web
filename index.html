@@ -69,6 +69,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from './vendor/GLTFLoader.js';
+    import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 
     // The two pictures on the wall: white until hovered, then the photo fades in.
     // Sizes are relative to a base height: left is portrait, right is landscape and wider.
@@ -255,6 +256,7 @@
     const floorLamp = { on: null, light: null };
     function loadModel(path, embedded, onLoad) {
       const l = new GLTFLoader();
+      l.setMeshoptDecoder(MeshoptDecoder);       // the Yeti Lamp is meshopt-compressed
       if (embedded) {
         const bytes = Uint8Array.from(atob(embedded), (c) => c.charCodeAt(0));
         l.parse(bytes.buffer, '', onLoad);
@@ -284,10 +286,18 @@
         model.updateMatrixWorld(true);
         const b = new THREE.Box3().setFromObject(model);
         model.position.y -= b.min.y;             // stand on the floor
+        // Light it up: the fur glows warm from inside, the stem a little less.
+        model.traverse((o) => {
+          if (!o.isMesh) return;
+          const m = o.material = o.material.clone();
+          const fur = /fur/i.test(m.name);
+          m.emissive = new THREE.Color(0xffb067);
+          m.emissiveIntensity = fur ? 0.75 : 0.35;
+        });
         holder.add(model);
         return model;
       };
-      loadModel('models/yetilamp-on.glb', window.YETILAMP_ON_B64, (g) => {
+      loadModel('models/yetilamp.glb', window.YETILAMP_B64, (g) => {
         floorLamp.on = prepare(g);
       });
 
