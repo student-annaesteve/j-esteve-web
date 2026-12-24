@@ -44,17 +44,17 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: max(14vh, 110px) 24px 0;
+    padding: max(10vh, 90px) 24px 0;
     pointer-events: none; /* drags pass through to the scene */
   }
   .chapter {
     max-width: min(46ch, 100%);
     text-align: center;
-    padding: 0.9em 1.4em 1em;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    /* No panel: a soft white glow keeps the letters readable over the scene */
+    text-shadow:
+      0 0 2px rgba(255, 255, 255, 0.95),
+      0 0 8px rgba(255, 255, 255, 0.9),
+      0 0 22px rgba(255, 255, 255, 0.8);
     font-family: "Fraunces", "Cooper", serif;
     font-weight: 400;
     font-variation-settings: "SOFT" 100, "WONK" 0;
@@ -67,6 +67,8 @@
     transition: opacity 0.9s ease, transform 0.9s ease;
   }
   .chapter.visible { opacity: 1; transform: none; }
+  .stanza { display: block; }
+  .stanza + .stanza { margin-top: 0.45em; }
   .chapter-label {
     display: block;
     font-weight: 600;
@@ -104,9 +106,9 @@
     import * as THREE from 'three';
 
     // 360° panorama of the valley with the cabin (black bars already cropped off).
-    const PANORAMA = 'images/yeti-cabin-valley-360.jpg';
+    const PANORAMA = 'images/yeti-valley-360.jpg';
     // Where the lamp is in the panorama image, in pixels (centre and height).
-    const LAMP_IN_IMAGE = { x: 2679, y: 640, height: 57 };
+    const LAMP_IN_IMAGE = { x: 2679, y: 717, height: 67 };
 
     // The story of @yetiinthelab, one entry per chapter (one per Instagram image).
     const CHAPTERS = [
@@ -227,7 +229,14 @@ YETILAMP aprende a vivir contigo.`,
         const label = document.createElement('span');
         label.className = 'chapter-label';
         label.textContent = `Capítulo ${chapterIndex + 1}`;
-        chapterEl.append(label, document.createTextNode(text));
+        chapterEl.append(label);
+        // Each stanza (separated by a blank line) is its own paragraph with a small gap.
+        text.split(/\n\s*\n/).forEach((stanza) => {
+          const p = document.createElement('span');
+          p.className = 'stanza';
+          p.textContent = stanza;
+          chapterEl.append(p);
+        });
         chapterEl.classList.add('visible');
         chapterTimer = setTimeout(() => showChapter(chapterIndex + 1), readingTime(text));
       }, chapterIndex === 0 && !chapterEl.textContent ? 0 : 900);
