@@ -119,46 +119,51 @@
   }
   .product {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 16px;
     padding: 20px;
   }
-  /* Thumbnails down the side */
-  .thumbs { display: flex; flex-direction: column; gap: 12px; }
-  .thumb {
-    padding: 0;
-    border: 1.5px solid transparent;
-    border-radius: 6px;
-    overflow: hidden;
-    background: none;
-    cursor: pointer;
-    aspect-ratio: 982 / 1284;
-    opacity: 0.65;
-    transition: opacity 0.2s ease, border-color 0.2s ease;
-  }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .thumb:hover { opacity: 1; }
-  .thumb[aria-current="true"] { opacity: 1; border-color: var(--brown); }
   /* Main photo */
   .main-photo {
     position: relative;
     border-radius: 8px;
     overflow: hidden;
-    background: #eee9e3;
+    background: transparent;
     aspect-ratio: 982 / 1284;
     max-height: calc(100vh - 72px);
     touch-action: pan-y;
   }
+  /* Photos sit side by side; the current one is full size, the others
+     shrink and slide away, so changing photo glides sideways. */
   .main-photo img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.4s ease;
+    border-radius: 8px;
+    transform: translateX(calc(var(--offset, 0) * 104%)) scale(0.82);
+    opacity: 0.5;
+    transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.7s ease;
+    will-change: transform;
   }
-  .main-photo img.active { opacity: 1; }
+  .main-photo img.active { transform: translateX(0) scale(1); opacity: 1; }
+  .gallery { display: flex; flex-direction: column; gap: 14px; }
+  .dots { display: flex; justify-content: center; gap: 10px; }
+  .dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 1.5px solid var(--brown);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.3s ease, transform 0.3s ease;
+  }
+  .dot[aria-current="true"] { background: var(--brown); transform: scale(1.15); }
+  @media (prefers-reduced-motion: reduce) {
+    .main-photo img { transition: opacity 0.3s linear; }
+  }
   /* Product info */
   .info { padding: 14px 18px 8px 16px; display: flex; flex-direction: column; }
   .info-top { display: flex; justify-content: space-between; align-items: center; margin-right: 36px; }
@@ -228,14 +233,12 @@
   .details dt { font-weight: 600; }
   .pending-note { font-style: italic; opacity: 0.7; }
 
-  /* Narrow screens: photo first, thumbnails in a row, info below */
+  /* Narrow screens: photo and dots first, info below */
   @media (max-width: 760px) {
     .shop { overflow-x: hidden; }
     .product { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-    .main-photo { order: 1; max-height: 60vh; aspect-ratio: auto; height: 60vh; }
-    .thumbs { order: 2; flex-direction: row; }
-    .thumb { width: 64px; flex: none; }
-    .info { order: 3; padding: 6px 4px 8px; }
+    .main-photo { max-height: 60vh; aspect-ratio: auto; height: 60vh; }
+    .info { padding: 6px 4px 8px; }
   }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -259,11 +262,13 @@
   <dialog class="shop" id="shop" aria-labelledby="shop-title">
     <button class="shop-close" id="shop-close" aria-label="Cerrar">×</button>
     <div class="product">
-      <div class="thumbs" id="thumbs" role="group" aria-label="Elegir imagen"></div>
+      <div class="gallery">
       <div class="main-photo" id="slides">
         <img class="active" src="images/yetilamp-1.jpg" alt="YETILAMP encendida en un rincón de madera">
         <img src="images/yetilamp-2.jpg" alt="YETILAMP iluminando la cocina mientras alguien lee">
         <img src="images/yetilamp-3.jpg" alt="YETILAMP junto a la cafetera">
+      </div>
+      <div class="dots" id="dots" role="group" aria-label="Elegir imagen"></div>
       </div>
       <div class="info">
         <div class="info-top">
@@ -483,26 +488,25 @@ YETILAMP aprende a vivir contigo.`,
     // ---- Shop window: clicking the lamp opens it ----
     const shop = document.getElementById('shop');
     const slides = [...document.querySelectorAll('#slides img')];
-    const thumbsEl = document.getElementById('thumbs');
+    const dotsEl = document.getElementById('dots');
     const buy = document.getElementById('buy');
     let slide = 0;
-    // One thumbnail per photo, down the side.
-    const thumbs = slides.map((img, i) => {
-      const b = document.createElement('button');
-      b.className = 'thumb';
-      b.setAttribute('aria-label', `Imagen ${i + 1}`);
-      const t = document.createElement('img');
-      t.src = img.src;
-      t.alt = '';
-      b.append(t);
-      b.addEventListener('click', () => showSlide(i));
-      thumbsEl.append(b);
-      return b;
+    // One dot per photo under the picture; the filled dot is the current one.
+    const dots = slides.map((_, i) => {
+      const d = document.createElement('button');
+      d.className = 'dot';
+      d.setAttribute('aria-label', `Imagen ${i + 1}`);
+      d.addEventListener('click', () => showSlide(i));
+      dotsEl.append(d);
+      return d;
     });
     function showSlide(i) {
       slide = (i + slides.length) % slides.length;
-      slides.forEach((img, j) => img.classList.toggle('active', j === slide));
-      thumbs.forEach((t, j) => t.setAttribute('aria-current', j === slide ? 'true' : 'false'));
+      slides.forEach((img, j) => {
+        img.classList.toggle('active', j === slide);
+        img.style.setProperty('--offset', j - slide);
+      });
+      dots.forEach((d, j) => d.setAttribute('aria-current', j === slide ? 'true' : 'false'));
     }
     showSlide(0);
     // Swipe left/right on the photo to change it (phones).
