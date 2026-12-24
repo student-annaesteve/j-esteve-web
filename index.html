@@ -252,8 +252,8 @@
       });
     }
 
-    // ---- The 3D Yeti Lamp on the floor, under its picture (always lit for now) ----
-    const floorLamp = { on: null, light: null };
+    // ---- The 3D Yeti Lamp on the floor, under its picture: off, lights up on hover ----
+    const floorLamp = { lit: false, glow: 0, materials: [], light: null, hit: null };
     function loadModel(path, embedded, onLoad) {
       const l = new GLTFLoader();
       l.setMeshoptDecoder(MeshoptDecoder);       // the Yeti Lamp is meshopt-compressed
@@ -286,25 +286,37 @@
         model.updateMatrixWorld(true);
         const b = new THREE.Box3().setFromObject(model);
         model.position.y -= b.min.y;             // stand on the floor
-        // Light it up: the fur glows warm from inside, the stem a little less.
+        // When lit, the fur glows warm from inside, the stem a little less.
         model.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material = o.material.clone();
-          const fur = /fur/i.test(m.name);
           m.emissive = new THREE.Color(0xffb067);
-          m.emissiveIntensity = fur ? 0.75 : 0.35;
+          m.emissiveIntensity = 0;
+          m.userData.maxGlow = /fur/i.test(m.name) ? 0.75 : 0.35;
+          floorLamp.materials.push(m);
         });
         holder.add(model);
+        // Invisible box around the lamp for hover/tap (the fur mesh is too heavy to raycast).
+        const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = size.y / 2;
+        holder.add(hit);
+        floorLamp.hit = hit;
         return model;
       };
-      loadModel('models/yetilamp.glb', window.YETILAMP_B64, (g) => {
-        floorLamp.on = prepare(g);
-      });
+      loadModel('models/yetilamp.glb', window.YETILAMP_B64, prepare);
 
       // Warm glow on the wall and floor around the lamp.
-      floorLamp.light = new THREE.PointLight(0xffb45a, 40, height * 6, 1.5);
+      floorLamp.light = new THREE.PointLight(0xffb45a, 0, height * 6, 1.5);
       floorLamp.light.position.set(0, height * 0.8, 0);
       holder.add(floorLamp.light);
+    }
+
+    function overFloorLamp(e) {
+      if (!floorLamp.hit) return false;
+      pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      return raycaster.intersectObject(floorLamp.hit, false).length > 0;
     }
 
     const onRoom = (gltf) => {
@@ -366,6 +378,9 @@
         lastX = e.clientX;
       } else if (e.pointerType === 'mouse') {
         setHover(pictureAt(e));
+        const overLamp = overFloorLamp(e);
+        floorLamp.lit = overLamp;
+        if (overLamp) canvas.classList.add('over-picture');
       }
     });
     const stop = (e) => {
@@ -377,6 +392,9 @@
         // A click (not a drag) on a picture with a page opens it.
         if (click && entry && entry.href) { window.location.href = entry.href; return; }
         setHover(entry);
+      } else if (click && overFloorLamp(e)) {
+        floorLamp.lit = !floorLamp.lit;          // touch: tap the lamp to switch it on/off
+        return;
       } else if (click) {
         // Touch: first tap reveals the picture, a second tap opens its page.
         if (entry && entry.target === 1 && entry.href) { window.location.href = entry.href; return; }
@@ -385,7 +403,7 @@
     };
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointercancel', stop);
-    canvas.addEventListener('pointerleave', (e) => { if (!dragging && e.pointerType === 'mouse') { setHover(null); } });
+    canvas.addEventListener('pointerleave', (e) => { if (!dragging && e.pointerType === 'mouse') { setHover(null); floorLamp.lit = false; } });
 
     function resize() {
       const w = window.innerWidth, h = window.innerHeight;
@@ -404,6 +422,9 @@
         m.opacity += (p.target - m.opacity) * 0.15;
         p.label.material.opacity = m.opacity;
       });
+      floorLamp.glow += ((floorLamp.lit ? 1 : 0) - floorLamp.glow) * 0.15;
+      floorLamp.materials.forEach((m) => { m.emissiveIntensity = m.userData.maxGlow * floorLamp.glow; });
+      if (floorLamp.light) floorLamp.light.intensity = 40 * floorLamp.glow;
       renderer.render(scene, camera);
     });
   </script>
