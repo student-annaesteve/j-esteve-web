@@ -208,7 +208,7 @@
       // A diagonal composition: the big title fills the upper-left part of the wall...
       const LOGO_ASPECT = 703 / 313;
       const logoH = Math.min((wallW * 0.725) / LOGO_ASPECT, wallH * 0.7);
-      paint('images/logo.png', logoH, (w, h) => [-toLeft + margin * 0.6 + w / 2, toTop - margin * 0.6 - h / 2]);
+      paint('images/logo.png', logoH, (w, h) => [-toLeft + margin * 0.2 + w / 2, toTop - margin * 0.6 - h / 2]);
       // ...and the running figure is on the right, feet on the floor.
       paint('images/mural-figure.png', wallH * 0.6, (w, h) => [toRight - margin * 0.6 - w / 2, -toBottom + h / 2 - wallH * 0.03]);
     }
