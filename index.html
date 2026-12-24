@@ -510,8 +510,10 @@
     printerSun.position.set(-1, 3, -2);
     inside.scene.add(printerSun);
     // The skateboard leaning on the wall with the astronaut picture (z = -2.83, floor at
-    // y = 0.05), right of the grey armchair: standing on its tail, top wheels on the wall.
-    const SKATE = { x: 2.05, wallZ: -2.83, floorY: 0.052, lean: THREE.MathUtils.degToRad(15) };
+    // y = 0.05), on the left of that white wall, behind the wooden stump (x -0.12…0.2,
+    // back at z -2.61, 43 cm tall): standing on its tail, top wheels on the wall, upright
+    // enough that its foot stays behind the stump.
+    const SKATE = { x: -0.02, wallZ: -2.83, floorY: 0.052, lean: THREE.MathUtils.degToRad(10) };
     loadModel('models/skateboard.glb', window.SKATE_B64, (gltf) => {
       const board = gltf.scene;           // 0.76 m long along x, wheels down (-y), width along z
       board.rotation.z = Math.PI / 2;     // stand it up: length goes up, wheels face +x
