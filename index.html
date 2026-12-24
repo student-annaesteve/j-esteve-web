@@ -151,7 +151,7 @@
       tex.needsUpdate = true;
     }
 
-    // ---- The artist's wall: the J.Esteve artwork painted on the end wall ----
+    // ---- The artist's wall: title in the top-left corner, the running figure ----
     // Straight behind the starting view is the flat end wall between the pilasters.
     const MURAL_YAW = THREE.MathUtils.degToRad(180);
     function paintMural(room) {
@@ -163,21 +163,50 @@
       normal.normalize();
       if (normal.dot(raycaster.ray.direction) > 0) normal.negate();
 
-      new THREE.TextureLoader().load('images/mural.png', (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        const height = hit.distance * 0.3;               // fills most of the wall's height
-        const width = height * (tex.image.width / tex.image.height);
-        const mural = new THREE.Mesh(
-          new THREE.PlaneGeometry(width, height),
-          // Slightly see-through so the wall's light and shade come through, like paint.
-          new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false })
-        );
-        mural.position.copy(hit.point).addScaledVector(normal, hit.distance * 0.002);
-        mural.position.y -= height * 0.06;
-        mural.lookAt(mural.position.clone().add(normal));
-        scene.add(mural);
-      });
+      // Find how far the wall reaches left, right and up: walk along it and keep
+      // the points where a ray from the camera still lands on this same flat wall.
+      const P = hit.point.clone();
+      const right = raycaster.ray.direction.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+      const onWall = (q) => {
+        const dir = q.clone().sub(camera.position).normalize();
+        raycaster.set(camera.position, dir);
+        const h = raycaster.intersectObject(room, true)[0];
+        return h && Math.abs(h.point.clone().sub(P).dot(normal)) < hit.distance * 0.01;
+      };
+      const reach = (axis) => {
+        const step = hit.distance * 0.01;
+        let s = 0;
+        while (s < hit.distance * 3 && onWall(P.clone().addScaledVector(axis, s + step))) s += step;
+        return s;
+      };
+      const up = new THREE.Vector3(0, 1, 0);
+      const toLeft = reach(right.clone().negate());
+      const toRight = reach(right);
+      const toTop = reach(up);
+      const wallW = toLeft + toRight;
+
+      const paint = (src, height, place) => {
+        new THREE.TextureLoader().load(src, (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          const width = height * (tex.image.width / tex.image.height);
+          const mesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(width, height),
+            // Slightly see-through so the wall's light and shade come through, like paint.
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false })
+          );
+          const c = place(width, height);              // centre: [along the wall, up]
+          mesh.position.copy(P).addScaledVector(right, c[0]).addScaledVector(up, c[1])
+            .addScaledVector(normal, hit.distance * 0.002);
+          mesh.lookAt(mesh.position.clone().add(normal));
+          scene.add(mesh);
+        });
+      };
+      const margin = wallW * 0.05;
+      // The title in the wall's top-left corner.
+      paint('images/logo.png', hit.distance * 0.09, (w, h) => [-toLeft + margin + w / 2, toTop - margin - h / 2]);
+      // The running figure, a bit to the right of centre.
+      paint('images/mural-figure.png', hit.distance * 0.2, (w, h) => [wallW * 0.12 + (toRight - toLeft) / 2, -h * 0.25]);
     }
 
     function hangPictures(room, size) {
