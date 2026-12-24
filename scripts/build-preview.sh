@@ -23,6 +23,8 @@ for state in off on; do
 done
 # The studio behind the artist's wall: same model, just written without meshopt.
 npx -y @gltf-transform/cli@4.1.1 simplify --ratio 1 --error 0 models/studio.glb "$TMP/studio.glb" >/dev/null
+# The 3D printer in the studio: thinned to half, without meshopt.
+npx -y @gltf-transform/cli@4.1.1 simplify --ratio 0.5 --error 0.001 models/printer.glb "$TMP/printer.glb" >/dev/null
 
 # Main page: gallery room model
 {
@@ -34,6 +36,8 @@ npx -y @gltf-transform/cli@4.1.1 simplify --ratio 1 --error 0 models/studio.glb 
   base64 < "$TMP/yetilamp-on.glb" | tr -d '\n'
   printf '";\nwindow.STUDIO_B64="'
   base64 < "$TMP/studio.glb" | tr -d '\n'
+  printf '";\nwindow.PRINTER_B64="'
+  base64 < "$TMP/printer.glb" | tr -d '\n'
   printf '";\nwindow.createImageBitmap=undefined;\n'
 } > "$OUT/room-data.js"
 rm -rf "$TMP"
