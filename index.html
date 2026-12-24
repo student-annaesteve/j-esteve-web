@@ -39,6 +39,26 @@
     color: rgba(74, 64, 56, 0.7);
   }
   .credit a { color: inherit; }
+  /* Walking into the studio: a short white fade, and a way back. */
+  .fade {
+    position: fixed; inset: 0; z-index: 2;
+    background: #fff; opacity: 0; pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  .fade.on { opacity: 1; }
+  .exit-studio {
+    position: fixed; top: 20px; left: 20px; z-index: 3;
+    font: 600 16px/1 "Fraunces", Georgia, serif;
+    font-variation-settings: "SOFT" 100;
+    color: var(--brown);
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(74, 64, 56, 0.25);
+    border-radius: 999px;
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+  .exit-studio:hover { background: #fff; }
+  .exit-studio[hidden] { display: none; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,6 +71,9 @@
   <canvas id="room" aria-label="Galería 3D: arrastra para girar, pasa el ratón por los cuadros"></canvas>
 
   <h1 class="visually-hidden">J.Esteve — Objects · Lighting · Fashion</h1>
+
+  <button class="exit-studio" id="exit-studio" hidden>← Volver a la galería</button>
+  <div class="fade" id="fade"></div>
 
   <p class="credit">
     Room: <a href="https://sketchfab.com/3d-models/vr-moody-lighting-art-gallery-scene-06-00096961521145f9a8c964fd98c3dca0" target="_blank" rel="noopener">“VR Moody Lighting Art Gallery Scene 06”</a>
@@ -216,6 +239,7 @@
             );
             view.position.set(w * ((DOT.x0 + DOT.x1) / 2 / 703 - 0.5), h * (0.5 - (DOT.y0 + DOT.y1) / 2 / 313), -hit.distance * 0.0008);
             logo.add(view);                               // just behind the painted ring
+            studio.mesh = view;                           // click it to walk into the studio
             logo.updateMatrixWorld(true);
             studio.place(view.getWorldPosition(new THREE.Vector3()), dotW / 2, hit.distance);
           });
@@ -363,10 +387,61 @@
           side: THREE.DoubleSide,
         });
       });
+      inside.build(model.clone());
       studio.model = model;
       studio.scene.add(model);
       studio.fit();
     });
+    // ---- Inside the studio: click the dot to walk in, then turn around like in the gallery ----
+    // Where to stand, in the studio model's own units (metres): x/z on the floor plan,
+    // eye height above the floor, and the direction to face when you arrive.
+    const INSIDE = { x: 0.2, z: -0.3, eye: 1.6, yaw: 1.5 * Math.PI };   // arrive facing the desk
+    const inside = {
+      active: false,
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(75, 1, 0.02, 200),
+      galleryYaw: 0,
+      build(model) {
+        this.scene.background = new THREE.Color(STUDIO.background);
+        model.rotation.set(0, 0, 0);
+        model.scale.setScalar(1);
+        model.position.set(0, 0, 0);
+        this.scene.add(model);
+        this.camera.position.set(INSIDE.x, INSIDE.eye, INSIDE.z);
+      },
+    };
+    const fade = document.getElementById('fade');
+    const exitButton = document.getElementById('exit-studio');
+    function goInside(enter) {
+      if (inside.active === enter) return;
+      fade.classList.add('on');
+      setTimeout(() => {
+        inside.active = enter;
+        if (enter) {
+          inside.galleryYaw = targetYaw;
+          yaw = targetYaw = INSIDE.yaw;
+        } else {
+          yaw = targetYaw = inside.galleryYaw;
+        }
+        setHover(null);
+        floorLamp.lit = false;
+        canvas.classList.remove('over-picture');
+        exitButton.hidden = !enter;
+        canvas.setAttribute('aria-label', enter
+          ? 'Estudio 3D: arrastra para girar'
+          : 'Galería 3D: arrastra para girar, pasa el ratón por los cuadros');
+        fade.classList.remove('on');
+      }, 350);
+    }
+    exitButton.addEventListener('click', () => goInside(false));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') goInside(false); });
+    function overDot(e) {
+      if (!studio.mesh || inside.active) return false;
+      pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      return raycaster.intersectObject(studio.mesh, false).length > 0;
+    }
+
     const frustum = new THREE.Frustum();
     function renderStudio() {
       if (!studio.view || !studio.model || !studio.anchor) return;
@@ -508,18 +583,20 @@
         moved += Math.abs(dx);
         targetYaw += dx * 0.005;
         lastX = e.clientX;
-      } else if (e.pointerType === 'mouse') {
+      } else if (e.pointerType === 'mouse' && !inside.active) {
         setHover(pictureAt(e));
         const overLamp = overFloorLamp(e);
         floorLamp.lit = overLamp;
-        if (overLamp) canvas.classList.add('over-picture');
+        if (overLamp || overDot(e)) canvas.classList.add('over-picture');
       }
     });
     const stop = (e) => {
       dragging = false;
       canvas.classList.remove('dragging');
-      const entry = pictureAt(e);
       const click = moved < 6;
+      if (inside.active) return;                   // in the studio you can only look around
+      if (click && overDot(e)) { goInside(true); return; }
+      const entry = pictureAt(e);
       if (e.pointerType === 'mouse') {
         // A click (not a drag) on a picture with a page opens it.
         if (click && entry && entry.href) { window.location.href = entry.href; return; }
@@ -545,6 +622,8 @@
       if (studio.view) studio.view.uniforms.res.value.copy(px);
       studio.res = px;
       camera.aspect = w / h;
+      inside.camera.aspect = w / h;
+      inside.camera.updateProjectionMatrix();
       camera.updateProjectionMatrix();
     }
     window.addEventListener('resize', resize);
@@ -552,6 +631,11 @@
 
     renderer.setAnimationLoop(() => {
       yaw += (targetYaw - yaw) * 0.12; // smooth easing
+      if (inside.active) {
+        inside.camera.rotation.set(0, yaw, 0);
+        renderer.render(inside.scene, inside.camera);
+        return;
+      }
       camera.rotation.set(0, yaw, 0);
       pictures.forEach((p) => {
         const m = p.photo.material;
