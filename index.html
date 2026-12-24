@@ -84,6 +84,8 @@
     by anybody, <a href="http://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>
     · Skateboard: <a href="https://sketchfab.com/3d-models/skateboard-daba6e30f78d4604b5167b2f83b0d162" target="_blank" rel="noopener">“Skateboard”</a>
     by George.Levchenko, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+    · Sewing machine: <a href="https://sketchfab.com/3d-models/astralux-sewing-machine-a4a38f6e0eae4da6b1d08720eb933c68" target="_blank" rel="noopener">“AstraLux sewing machine”</a>
+    by SlagPerch 3D, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
   </p>
 
   <script type="module">
@@ -552,6 +554,22 @@
       );
       paper.position.set(DRAWING.x, DRAWING.y, DRAWING.wallZ + 0.003);   // faces the room (+z)
       inside.scene.add(paper);
+    });
+    // The sewing machine on the right part of the desk (desk top y 0.75, from the front
+    // edge x 2.3 to the wall x 3.0; screen right in the desk view is +z), facing the room.
+    const SEWING = { x: 2.66, z: 1.45, deskY: 0.752, length: 0.45, yaw: 0 };
+    loadModel('models/sewing-machine.glb', window.SEWING_B64, (gltf) => {
+      const machine = gltf.scene;
+      const holder = new THREE.Group();
+      holder.add(machine);
+      let b = new THREE.Box3().setFromObject(machine, true);
+      const s = b.getSize(new THREE.Vector3());
+      machine.scale.setScalar(SEWING.length / Math.max(s.x, s.z));
+      holder.rotation.y = SEWING.yaw;
+      holder.updateMatrixWorld(true);
+      b = new THREE.Box3().setFromObject(holder, true);   // exact shape, so it sits on the desk
+      holder.position.set(SEWING.x - (b.min.x + b.max.x) / 2, SEWING.deskY - b.min.y, SEWING.z - (b.min.z + b.max.z) / 2);
+      inside.scene.add(holder);
     });
     loadModel('models/printer.glb', window.PRINTER_B64, (gltf) => {
       inside.printer = gltf.scene;
