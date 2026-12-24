@@ -47,6 +47,9 @@
   }
   .credit a { color: inherit; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,100,0&display=swap" rel="stylesheet">
 <script type="importmap">
   { "imports": { "three": "./vendor/three.module.js" } }
 </script>
@@ -71,9 +74,39 @@
     // Sizes are relative to a base height: left is portrait, right is landscape and wider.
     // dx / dy nudge each picture off the centre line (+dx right, +dy up) for an irregular hang.
     const PICTURES = [
-      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', w: 0.8, h: 1.0, dx: -0.5, dy: 0.18, href: 'lamp.html' },
-      { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', w: 1.2, h: 0.75, dx: 0, dy: -0.2 },
+      { src: 'images/2.png', alt: 'Lámpara de pelo blanco encendida', label: 'Yeti Lamp', w: 0.8, h: 1.0, dx: -0.5, dy: 0.18, href: 'lamp.html' },
+      { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', label: 'Corsé Lamp', w: 1.2, h: 0.75, dx: 0, dy: -0.2 },
     ];
+    // Name under each picture, shown together with the photo on hover.
+    // Yellow of the logo artwork, in a heavy soft serif close to the logo lettering.
+    const LABEL_COLOR = '#fff7a6';
+    const LABEL_FONT = '"Fraunces", "Cooper Black", serif';
+
+    // Draws a label onto a canvas texture (the text lives in the 3D scene, on the wall).
+    function labelTexture(text) {
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const px = 128;
+      ctx.font = `900 ${px}px ${LABEL_FONT}`;
+      const pad = px * 0.3;
+      c.width = Math.ceil(ctx.measureText(text).width + pad * 2);
+      c.height = Math.ceil(px * 1.5);
+      ctx.font = `900 ${px}px ${LABEL_FONT}`;
+      ctx.fontVariationSettings = '"SOFT" 100';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      // A faint brown shadow so the yellow letters stand out from the pale wall.
+      ctx.shadowColor = 'rgba(74, 64, 56, 0.7)';
+      ctx.shadowBlur = px * 0.08;
+      ctx.shadowOffsetY = px * 0.03;
+      ctx.fillStyle = LABEL_COLOR;
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return { tex, aspect: c.width / c.height };
+    }
+    const fontReady = document.fonts.load(`900 64px ${LABEL_FONT}`).catch(() => {});
     const GAP = 0.55;     // space between pictures, relative to the base height
     const FRAME = 0.012;  // border thickness, relative to the base height
 
@@ -167,7 +200,20 @@
           photoMat.needsUpdate = true;
         });
 
-        const entry = { photo, target: 0, href: p.href };
+        // Label under the picture, hidden until hover (fades with the photo).
+        const labelMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+        const labelH = base * 0.2;
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), labelMat);
+        label.position.set(x, y - h / 2 - frame - labelH * 0.75, h * 0.004);
+        group.add(label);
+        fontReady.then(() => {
+          const { tex, aspect } = labelTexture(p.label);
+          labelMat.map = tex;
+          labelMat.needsUpdate = true;
+          label.scale.set(labelH * aspect, labelH, 1);
+        });
+
+        const entry = { photo, label, target: 0, href: p.href };
         white.userData.picture = entry;
         pictures.push(entry);
         hitTargets.push(white);
@@ -268,6 +314,7 @@
       pictures.forEach((p) => {
         const m = p.photo.material;
         m.opacity += (p.target - m.opacity) * 0.15;
+        p.label.material.opacity = m.opacity;
       });
       renderer.render(scene, camera);
     });
