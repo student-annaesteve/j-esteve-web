@@ -185,7 +185,7 @@
       const toTop = reach(up);
       const wallW = toLeft + toRight;
 
-      const paint = (src, height, place) => {
+      const paint = (src, height, place, then) => {
         new THREE.TextureLoader().load(src, (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -199,7 +199,9 @@
           mesh.position.copy(P).addScaledVector(right, c[0]).addScaledVector(up, c[1])
             .addScaledVector(normal, hit.distance * 0.002);
           mesh.lookAt(mesh.position.clone().add(normal));
+          mesh.renderOrder = 1;
           scene.add(mesh);
+          if (then) then(mesh, width, height);
         });
       };
       const toBottom = reach(up.clone().negate());
@@ -208,7 +210,21 @@
       // A diagonal composition: the big title fills the upper-left part of the wall...
       const LOGO_ASPECT = 703 / 313;
       const logoH = Math.min((wallW * 0.725) / LOGO_ASPECT, wallH * 0.7);
-      paint('images/logo.png', logoH, (w, h) => [-toLeft + margin * 0.2 + w / 2, toTop - margin * 0.6 - h / 2]);
+      // The dot of "J.Esteve" is a hole in the wall: a thin painted ring, and through it
+      // the snowy valley with the Yeti's cabin outside.
+      paint('images/logo-hole.png', logoH, (w, h) => [-toLeft + margin * 0.2 + w / 2, toTop - margin * 0.6 - h / 2],
+        (logo, w, h) => {
+          const DOT = { x0: 153, y0: 156, x1: 194, y1: 201 };   // the dot in logo.png (703 x 313 px)
+          new THREE.TextureLoader().load('images/dot-view.png', (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            const view = new THREE.Mesh(
+              new THREE.PlaneGeometry(w * (DOT.x1 - DOT.x0) / 703, h * (DOT.y1 - DOT.y0) / 313),
+              new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+            );
+            view.position.set(w * ((DOT.x0 + DOT.x1) / 2 / 703 - 0.5), h * (0.5 - (DOT.y0 + DOT.y1) / 2 / 313), -hit.distance * 0.0008);
+            logo.add(view);                               // just behind the painted ring
+          });
+        });
       // ...and the running figure is on the right, feet on the floor.
       paint('images/mural-figure.png', wallH * 0.6, (w, h) => [toRight - margin * 0.6 - w / 2, -toBottom + h / 2 - wallH * 0.03]);
     }
