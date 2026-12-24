@@ -464,6 +464,23 @@
       placePrinter() {
         const model = this.printer;
         if (!model || !this.built || model.parent) return;   // needs both models, place once
+        // The filament spool stands behind the printer, which would put it inside the
+        // wall: slide it (and its filament) forward to stand beside the printer instead.
+        model.updateMatrixWorld(true);
+        const spool = [], spoolBox = new THREE.Box3(), frameBox = new THREE.Box3();
+        model.traverse((o) => {
+          if (!o.isMesh) return;
+          const bb = new THREE.Box3().setFromObject(o);
+          // the spool, its stand and the filament
+          if ((bb.max.z < -1.6 && bb.max.x > 2.3) || /filament/i.test(o.material.name)) { spool.push(o); spoolBox.union(bb); }
+          else frameBox.union(bb);
+        });
+        const dz = (frameBox.max.z - spoolBox.max.z) - (frameBox.max.z - frameBox.min.z) * 0.1;
+        spool.forEach((o) => {
+          const p = o.getWorldPosition(new THREE.Vector3());
+          p.z += dz;
+          o.position.copy(o.parent.worldToLocal(p));
+        });
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
         model.scale.setScalar(PRINTER.width / Math.max(size.x, size.z));
@@ -471,17 +488,20 @@
         model.updateMatrixWorld(true);
         // Find the table top straight below the spot, then stand the printer on it.
         this.scene.updateMatrixWorld(true);
-        raycaster.set(new THREE.Vector3(PRINTER.x, 0.8, PRINTER.z), new THREE.Vector3(0, -1, 0));   // from just above the table
+        raycaster.set(new THREE.Vector3(PRINTER.x, 0.8, 2.07), new THREE.Vector3(0, -1, 0));   // from just above the table
         const hit = raycaster.intersectObjects(this.scene.children.filter((c) => c !== model), true)[0];
         const b = new THREE.Box3().setFromObject(model);
         const c = b.getCenter(new THREE.Vector3());
         model.position.x += PRINTER.x - c.x;
-        model.position.z += PRINTER.z - c.z;
+        model.position.z += PRINTER.front - b.min.z;
         model.position.y += (hit ? hit.point.y : 0.45) - b.min.y;
         this.scene.add(model);
       },
     };
-    const PRINTER = { x: 0.62, z: 2.08, width: 0.55, yaw: Math.PI };   // front facing the room
+    // The table top is about x 0.04–1.00 by z 1.92–2.22 (the wall is at z 2.27). The printer
+    // is centred on it, its front lined up with the table's front edge; any extra depth
+    // goes back into the wall, where it can't be seen.
+    const PRINTER = { x: 0.52, front: 1.9, width: 0.66, yaw: Math.PI };   // front facing the room
     // Soft light for the printer (the painted studio itself is unlit).
     inside.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 2.2));
     const printerSun = new THREE.DirectionalLight(0xffffff, 1.6);
