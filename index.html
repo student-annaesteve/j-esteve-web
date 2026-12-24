@@ -97,37 +97,35 @@
       { src: 'images/3.png', alt: 'Corsé Lamp — Ilumina como tu lámpara', label: 'Corsé Lamp', w: 1.2, h: 0.75, dx: 0, dy: -0.2 },
     ];
     // Name under each picture, shown together with the photo on hover.
-    // Yellow of the logo artwork, in a light soft serif, left-aligned under the picture.
+    // Yellow of the logo artwork, in a heavy soft serif close to the logo lettering.
     const LABEL_COLOR = '#fff7a6';
     const LABEL_FONT = '"Fraunces", "Cooper Black", serif';
-    const LABEL_WEIGHT = 500;
 
     // Draws a label onto a canvas texture (the text lives in the 3D scene, on the wall).
     function labelTexture(text) {
       const c = document.createElement('canvas');
       const ctx = c.getContext('2d');
       const px = 128;
-      ctx.font = `${LABEL_WEIGHT} ${px}px ${LABEL_FONT}`;
+      ctx.font = `900 ${px}px ${LABEL_FONT}`;
       const pad = px * 0.3;
-      const inset = px * 0.04;                      // room for the shadow on the left
-      c.width = Math.ceil(ctx.measureText(text).width + inset + pad);
+      c.width = Math.ceil(ctx.measureText(text).width + pad * 2);
       c.height = Math.ceil(px * 1.5);
-      ctx.font = `${LABEL_WEIGHT} ${px}px ${LABEL_FONT}`;
+      ctx.font = `900 ${px}px ${LABEL_FONT}`;
       ctx.fontVariationSettings = '"SOFT" 100';
       ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'center';
       // A faint brown shadow so the yellow letters stand out from the pale wall.
-      ctx.shadowColor = 'rgba(74, 64, 56, 0.9)';
-      ctx.shadowBlur = px * 0.05;
+      ctx.shadowColor = 'rgba(74, 64, 56, 0.7)';
+      ctx.shadowBlur = px * 0.08;
       ctx.shadowOffsetY = px * 0.03;
       ctx.fillStyle = LABEL_COLOR;
-      ctx.fillText(text, inset, c.height / 2);
+      ctx.fillText(text, c.width / 2, c.height / 2);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
       return { tex, aspect: c.width / c.height };
     }
-    const fontReady = document.fonts.load(`${LABEL_WEIGHT} 64px ${LABEL_FONT}`).catch(() => {});
+    const fontReady = document.fonts.load(`900 64px ${LABEL_FONT}`).catch(() => {});
     const GAP = 0.55;     // space between pictures, relative to the base height
     const FRAME = 0.012;  // border thickness, relative to the base height
 
@@ -304,16 +302,15 @@
 
         // Label under the picture, hidden until hover (fades with the photo).
         const labelMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-        const labelH = base * 0.15;
+        const labelH = base * 0.2;
         const label = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), labelMat);
-        label.position.set(x, y - h / 2 - frame - labelH * 0.7, h * 0.004);
+        label.position.set(x, y - h / 2 - frame - labelH * 0.75, h * 0.004);
         group.add(label);
         fontReady.then(() => {
           const { tex, aspect } = labelTexture(p.label);
           labelMat.map = tex;
           labelMat.needsUpdate = true;
           label.scale.set(labelH * aspect, labelH, 1);
-          label.position.x = x - w / 2 - frame + (labelH * aspect) / 2;   // starts at the picture's left edge
         });
 
         const entry = { photo, label, target: 0, href: p.href };
