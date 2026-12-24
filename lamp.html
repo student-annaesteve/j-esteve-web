@@ -83,6 +83,98 @@
   @media (prefers-reduced-motion: reduce) {
     .chapter { transition: opacity 0.3s linear; transform: none; }
   }
+
+  /* ---- Shop box: opens when the lamp is clicked ---- */
+  .shop {
+    width: min(380px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto; /* centre on screen (the reset above removes the default) */
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--brown);
+    box-shadow: 0 24px 60px rgba(40, 30, 20, 0.35);
+    overflow: hidden;
+  }
+  .shop::backdrop { background: rgba(40, 32, 26, 0.35); backdrop-filter: blur(2px); }
+  .shop[open] { animation: shop-in 0.35s ease; }
+  @keyframes shop-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  .shop-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--brown);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .slides {
+    position: relative;
+    aspect-ratio: 982 / 1284;
+    max-height: 62vh;
+    width: 100%;
+    overflow: hidden;
+    background: #eee9e3;
+    touch-action: pan-y;
+  }
+  .slides img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .slides img.active { opacity: 1; }
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 0 4px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 1.5px solid var(--brown);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+  .dot[aria-current="true"] { background: var(--brown); }
+  .shop-body { padding: 8px 22px 22px; text-align: center; }
+  .shop-title {
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    font-variation-settings: "SOFT" 100;
+    font-size: 24px;
+    letter-spacing: 0.02em;
+    margin-bottom: 14px;
+  }
+  .buy {
+    width: 100%;
+    padding: 14px 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--brown);
+    color: var(--white);
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .buy:hover { background: #3a322b; }
+  .buy:active { transform: scale(0.98); }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,6 +193,20 @@
   <div class="story" aria-live="polite">
     <p class="chapter" id="chapter"></p>
   </div>
+
+  <dialog class="shop" id="shop" aria-labelledby="shop-title">
+    <button class="shop-close" id="shop-close" aria-label="Cerrar">×</button>
+    <div class="slides" id="slides">
+      <img class="active" src="images/yetilamp-1.jpg" alt="YETILAMP encendida en un rincón de madera">
+      <img src="images/yetilamp-2.jpg" alt="YETILAMP iluminando la cocina mientras alguien lee">
+      <img src="images/yetilamp-3.jpg" alt="YETILAMP junto a la cafetera">
+    </div>
+    <div class="dots" id="dots" role="group" aria-label="Elegir imagen"></div>
+    <div class="shop-body">
+      <h2 class="shop-title" id="shop-title">YETILAMP</h2>
+      <button class="buy" id="buy">Añadir al carrito</button>
+    </div>
+  </dialog>
 
   <script type="module">
     import * as THREE from 'three';
@@ -258,10 +364,57 @@ YETILAMP aprende a vivir contigo.`,
       raycaster.setFromCamera(pointer, camera);
       return raycaster.intersectObject(lamp).length > 0;
     }
-    function onLampClick() {
-      // Clicking the lamp restarts the story from the first chapter.
-      showChapter(0);
+    // ---- Shop box: clicking the lamp opens it ----
+    const shop = document.getElementById('shop');
+    const slides = [...document.querySelectorAll('#slides img')];
+    const dotsEl = document.getElementById('dots');
+    const buy = document.getElementById('buy');
+    let slide = 0;
+    const dots = slides.map((_, i) => {
+      const d = document.createElement('button');
+      d.className = 'dot';
+      d.setAttribute('aria-label', `Imagen ${i + 1}`);
+      d.addEventListener('click', () => showSlide(i));
+      dotsEl.append(d);
+      return d;
+    });
+    function showSlide(i) {
+      slide = (i + slides.length) % slides.length;
+      slides.forEach((img, j) => img.classList.toggle('active', j === slide));
+      dots.forEach((d, j) => d.setAttribute('aria-current', j === slide ? 'true' : 'false'));
     }
+    showSlide(0);
+    // Swipe left/right on the photo to change it (phones).
+    let swipeX = null;
+    const slidesEl = document.getElementById('slides');
+    slidesEl.addEventListener('pointerdown', (e) => { swipeX = e.clientX; });
+    slidesEl.addEventListener('pointerup', (e) => {
+      if (swipeX === null) return;
+      const dx = e.clientX - swipeX;
+      if (Math.abs(dx) > 40) showSlide(slide + (dx < 0 ? 1 : -1));
+      swipeX = null;
+    });
+    shop.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') showSlide(slide + 1);
+      if (e.key === 'ArrowLeft') showSlide(slide - 1);
+    });
+    document.getElementById('shop-close').addEventListener('click', () => shop.close());
+    // Click on the dimmed area outside the box closes it.
+    shop.addEventListener('click', (e) => { if (e.target === shop) shop.close(); });
+    // No checkout yet: the button just confirms.
+    buy.addEventListener('click', () => {
+      buy.textContent = 'Añadido ✓';
+      setTimeout(() => { buy.textContent = 'Añadir al carrito'; }, 1800);
+    });
+
+    function onLampClick() {
+      hovering = false;
+      canvas.classList.remove('over-lamp');
+      showSlide(0);
+      shop.showModal();
+    }
+    // lamp.html#yetilamp opens the shop box directly (shareable link).
+    if (location.hash === '#yetilamp') shop.showModal();
 
     // Yaw only: turn around the vertical axis, no looking up or down.
     let yaw = 0;
