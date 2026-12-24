@@ -43,7 +43,7 @@
 </script>
 </head>
 <body>
-  <canvas id="scene" aria-label="Bosque nevado 360°: arrastra para girar"></canvas>
+  <canvas id="scene" aria-label="Valle nevado 360°: arrastra para girar"></canvas>
 
   <a class="home" href="index.html" aria-label="Volver a la página principal">
     <img class="logo" src="images/logo.png" alt="J.Esteve — Objects · Lighting · Fashion">
@@ -51,40 +51,41 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { RGBELoader } from './vendor/RGBELoader.js';
+
+    const PANORAMA = 'images/snowy-valley-cabin.png';
 
     const canvas = document.getElementById('scene');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xffffff);
 
-    // Camera sits in the centre of the panorama.
-    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 100);
+    // Camera sits in the centre of a cylinder with the landscape on its inside.
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
     camera.position.set(0, 0, 0);
 
-    const onTexture = (tex) => {
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      scene.background = tex;
-    };
-    const loader = new RGBELoader();
-    if (window.PANORAMA_HDR_B64) {
-      // Preview build: the panorama is embedded in the page (no network allowed there).
-      const bytes = Uint8Array.from(atob(window.PANORAMA_HDR_B64), (c) => c.charCodeAt(0));
-      const data = loader.parse(bytes.buffer);
-      const tex = new THREE.DataTexture(data.data, data.width, data.height, THREE.RGBAFormat, data.type);
-      tex.colorSpace = THREE.LinearSRGBColorSpace;
-      tex.minFilter = tex.magFilter = THREE.LinearFilter;
-      tex.flipY = true;
-      tex.needsUpdate = true;
-      onTexture(tex);
-    } else {
-      loader.load('images/snowy-forest.hdr', onTexture);
-    }
+    // The photo is a wide picture, not a full 360°. It is shown twice around the
+    // cylinder, the second copy mirrored, so the edges meet without a visible seam.
+    new THREE.TextureLoader().load(PANORAMA, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.MirroredRepeatWrapping;
+      tex.repeat.set(2, 1);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      const radius = 10;
+      const copies = 2;
+      const aspect = tex.image.width / tex.image.height;
+      const height = (2 * Math.PI * radius) / (copies * aspect);
+      const geometry = new THREE.CylinderGeometry(radius, radius, height, 128, 1, true);
+      geometry.scale(-1, 1, 1); // view from inside, image not mirrored
+      const material = new THREE.MeshBasicMaterial({ map: tex });
+      const cylinder = new THREE.Mesh(geometry, material);
+      // Start facing the cabin on the un-mirrored copy.
+      cylinder.rotation.y = -0.4 * Math.PI;
+      scene.add(cylinder);
+    });
 
     // Yaw only: turn around the vertical axis, no looking up or down.
     let yaw = 0;
