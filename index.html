@@ -395,11 +395,23 @@
       { box: [2.3, 0.72, 0.82, 2.72, 0.95, 1.26], maxSize: 0.5 },     // mouse and headphones
       { box: [2.3, 0.7, 1.24, 3.0, 0.95, 1.6], maxSize: 0.5 },        // small device on the right
     ];
+    // Painted things we move instead: whole strokes inside the box (same rules as above)
+    // are shifted by `by` (metres, [x, y, z]).
+    const STUDIO_MOVE = [
+      // The computer (monitor, its stand, keyboard and mouse) a bit to the left in the
+      // desk view (-z), leaving the speaker, its camera and the cable behind.
+      { box: [2.45, 0.72, 0.16, 2.95, 1.4, 0.95], maxSize: 0.8, by: [0, 0, -0.12] },
+    ];
     function removeFromStudio(model) {
       model.updateMatrixWorld(true);
       const zones = STUDIO_REMOVE.map((r) => ({
         box: new THREE.Box3(new THREE.Vector3(...r.box.slice(0, 3)), new THREE.Vector3(...r.box.slice(3))),
         maxSize: r.maxSize,
+      }));
+      const moves = STUDIO_MOVE.map((r) => ({
+        box: new THREE.Box3(new THREE.Vector3(...r.box.slice(0, 3)), new THREE.Vector3(...r.box.slice(3))),
+        maxSize: r.maxSize,
+        by: new THREE.Vector3(...r.by),
       }));
       const v = new THREE.Vector3(), size = new THREE.Vector3();
       model.traverse((o) => {
@@ -419,11 +431,29 @@
           if (!boxes.has(r)) boxes.set(r, new THREE.Box3());
           boxes.get(r).expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
         }
-        const gone = new Set();
+        const gone = new Set(), moved = new Map();
         boxes.forEach((box, r) => {
           box.getSize(size);
-          if (zones.some((z) => z.box.containsBox(box) && Math.max(size.x, size.y, size.z) <= z.maxSize)) gone.add(r);
+          const fits = (z) => z.box.containsBox(box) && Math.max(size.x, size.y, size.z) <= z.maxSize;
+          if (zones.some(fits)) gone.add(r);
+          else {
+            const m = moves.find(fits);
+            if (m) moved.set(r, m.by);
+          }
         });
+        if (moved.size) {
+          // The world-space shift, turned into this mesh's own units.
+          const toLocal = new THREE.Matrix3().setFromMatrix4(o.matrixWorld.clone().invert());
+          const d = new THREE.Vector3();
+          for (let i = 0; i < pos.count; i++) {
+            const by = moved.get(find(i));
+            if (!by) continue;
+            d.copy(by).applyMatrix3(toLocal);
+            pos.setXYZ(i, pos.getX(i) + d.x, pos.getY(i) + d.y, pos.getZ(i) + d.z);
+          }
+          pos.needsUpdate = true;
+          o.geometry.computeBoundingSphere();
+        }
         if (!gone.size) return;
         const keep = [];
         for (let i = 0; i < idx.length; i += 3) {
@@ -557,7 +587,7 @@
     });
     // The sewing machine on the right part of the desk (desk top y 0.75, from the front
     // edge x 2.3 to the wall x 3.0; screen right in the desk view is +z), facing the room.
-    const SEWING = { x: 2.66, z: 1.45, deskY: 0.752, length: 0.45, yaw: 0 };
+    const SEWING = { x: 2.64, z: 1.34, deskY: 0.752, length: 0.58, yaw: Math.PI };
     loadModel('models/sewing-machine.glb', window.SEWING_B64, (gltf) => {
       const machine = gltf.scene;
       const holder = new THREE.Group();
