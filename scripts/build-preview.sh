@@ -11,7 +11,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/images"
 cp index.html lamp.html "$OUT/"
 cp -r vendor "$OUT/"
-cp images/*.png images/*.jpg "$OUT/images/"
+find images -maxdepth 1 \( -name "*.png" -o -name "*.jpg" \) -exec cp {} "$OUT/images/" ;
 
 # Main page: gallery room model
 {

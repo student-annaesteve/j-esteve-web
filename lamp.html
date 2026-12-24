@@ -105,10 +105,12 @@
   <script type="module">
     import * as THREE from 'three';
 
-    // 360° panorama of the valley with the cabin (black bars already cropped off).
-    const PANORAMA = 'images/yeti-valley-360.jpg';
-    // Where the lamp is in the panorama image, in pixels (centre and height).
-    const LAMP_IN_IMAGE = { x: 2679, y: 717, height: 67 };
+    // Wide photo of the valley with the cabin. It is not a full 360°, so it goes
+    // around twice, the second copy mirrored, so the ends meet without a seam.
+    const PANORAMA = 'images/snowy-valley-cabin.png';
+    // Where the lamp drawing stands in the photo, in pixels (centre and height):
+    // on the snow just in front of the cabin.
+    const LAMP_IN_IMAGE = { x: 1088, y: 380, height: 30 };
 
     // The story of @yetiinthelab, one entry per chapter (one per Instagram image).
     const CHAPTERS = [
@@ -173,25 +175,29 @@ YETILAMP aprende a vivir contigo.`,
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
     camera.position.set(0, 0, 0);
 
-    // The lamp drawing is laid over the lamp in the panorama so it can be clicked.
+    // The lamp drawing stands in front of the cabin and can be clicked.
     const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     lamp.renderOrder = 1;
     const lampTexture = new THREE.TextureLoader().loadAsync('images/yeti-lamp.png');
 
     new THREE.TextureLoader().load(PANORAMA, async (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.MirroredRepeatWrapping;
+      const copies = 2;
+      tex.repeat.set(copies, 1);
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
       const radius = 10;
       const imgW = tex.image.width, imgH = tex.image.height;
-      const height = (2 * Math.PI * radius) / (imgW / imgH);
+      const height = (2 * Math.PI * radius) / (copies * imgW / imgH);
       const geometry = new THREE.CylinderGeometry(radius, radius, height, 160, 1, true);
       geometry.scale(-1, 1, 1); // view from inside, image not mirrored
       const cylinder = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: tex }));
       scene.add(cylinder);
 
       // Same maths as CylinderGeometry's UVs: u goes around, v goes up.
-      const theta = (LAMP_IN_IMAGE.x / imgW) * Math.PI * 2;
+      // The lamp goes on the first (un-mirrored) copy, which covers half the circle.
+      const theta = (LAMP_IN_IMAGE.x / imgW) * (Math.PI * 2 / copies);
       const y = height / 2 - (LAMP_IN_IMAGE.y / imgH) * height;
       const r = radius * 0.97; // just in front of the wall
       lamp.position.set(-r * Math.sin(theta), y * 0.97, r * Math.cos(theta));
