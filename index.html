@@ -282,7 +282,7 @@
     }
 
     // ---- The 3D Yeti Lamp on the floor, under its picture: off, lights up on hover ----
-    const floorLamp = { lit: false, glow: 0, materials: [], light: null, hit: null };
+    const floorLamp = { lit: false, glow: 0, materials: [], light: null, hit: null, core: null };
     function loadModel(path, embedded, onLoad) {
       const l = new GLTFLoader();
       l.setMeshoptDecoder(MeshoptDecoder);       // the Yeti Lamp is meshopt-compressed
@@ -315,13 +315,20 @@
         model.updateMatrixWorld(true);
         const b = new THREE.Box3().setFromObject(model);
         model.position.y -= b.min.y;             // stand on the floor
-        // When lit, the fur glows warm from inside, the stem a little less.
+        // The model is the lamp switched on: a warm glowing core inside the fur.
+        // Off = core hidden; on = core shown and the fur glows warm, the stem a little less.
         model.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material = o.material.clone();
-          m.emissive = new THREE.Color(0xffb067);
+          if (/glow|diffuser|emission/i.test(o.name + m.name)) {
+            floorLamp.core = o;
+            o.visible = false;
+            m.userData.maxGlow = m.emissiveIntensity || 1;
+          } else {
+            m.emissive = new THREE.Color(0xffb067);
+            m.userData.maxGlow = /fur/i.test(m.name) ? 0.75 : 0.35;
+          }
           m.emissiveIntensity = 0;
-          m.userData.maxGlow = /fur/i.test(m.name) ? 0.75 : 0.35;
           floorLamp.materials.push(m);
         });
         holder.add(model);
@@ -454,6 +461,7 @@
       floorLamp.glow += ((floorLamp.lit ? 1 : 0) - floorLamp.glow) * 0.15;
       floorLamp.materials.forEach((m) => { m.emissiveIntensity = m.userData.maxGlow * floorLamp.glow; });
       if (floorLamp.light) floorLamp.light.intensity = 40 * floorLamp.glow;
+      if (floorLamp.core) floorLamp.core.visible = floorLamp.glow > 0.02;
       renderer.render(scene, camera);
     });
   </script>
