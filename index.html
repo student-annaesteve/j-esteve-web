@@ -251,10 +251,8 @@
       });
     }
 
-    // ---- The 3D Yeti Lamp on the floor, under its picture ----
-    // Two models of the same lamp at exactly the same spot: switched off and switched on.
-    // Only one is visible at a time; hovering the lamp swaps to the lit one.
-    const floorLamp = { off: null, on: null, lit: false, light: null, hitMeshes: [] };
+    // ---- The 3D Yeti Lamp on the floor, under its picture (always lit for now) ----
+    const floorLamp = { on: null, light: null };
     function loadModel(path, embedded, onLoad) {
       const l = new GLTFLoader();
       if (embedded) {
@@ -286,35 +284,17 @@
         model.updateMatrixWorld(true);
         const b = new THREE.Box3().setFromObject(model);
         model.position.y -= b.min.y;             // stand on the floor
-        model.traverse((o) => { if (o.isMesh) floorLamp.hitMeshes.push(o); });
         holder.add(model);
         return model;
       };
-      loadModel('models/yetilamp-off.glb', window.YETILAMP_OFF_B64, (g) => {
-        floorLamp.off = prepare(g);
-        floorLamp.off.visible = !floorLamp.lit;
-      });
       loadModel('models/yetilamp-on.glb', window.YETILAMP_ON_B64, (g) => {
         floorLamp.on = prepare(g);
-        floorLamp.on.visible = floorLamp.lit;
       });
 
-      // Warm glow on the wall and floor while the lamp is on.
-      floorLamp.light = new THREE.PointLight(0xffb45a, 0, height * 6, 1.5);
+      // Warm glow on the wall and floor around the lamp.
+      floorLamp.light = new THREE.PointLight(0xffb45a, 40, height * 6, 1.5);
       floorLamp.light.position.set(0, height * 0.8, 0);
       holder.add(floorLamp.light);
-    }
-    function setLampLit(lit) {
-      if (floorLamp.lit === lit) return;
-      floorLamp.lit = lit;
-      if (floorLamp.off) floorLamp.off.visible = !lit;
-      if (floorLamp.on) floorLamp.on.visible = lit;
-    }
-    function overFloorLamp(e) {
-      if (!floorLamp.hitMeshes.length) return false;
-      pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-      raycaster.setFromCamera(pointer, camera);
-      return raycaster.intersectObjects(floorLamp.hitMeshes, false).length > 0;
     }
 
     const onRoom = (gltf) => {
@@ -376,9 +356,6 @@
         lastX = e.clientX;
       } else if (e.pointerType === 'mouse') {
         setHover(pictureAt(e));
-        const overLamp = overFloorLamp(e);
-        setLampLit(overLamp);
-        if (overLamp) canvas.classList.add('over-picture');
       }
     });
     const stop = (e) => {
@@ -391,8 +368,6 @@
         if (click && entry && entry.href) { window.location.href = entry.href; return; }
         setHover(entry);
       } else if (click) {
-        // Touch: tapping the floor lamp switches it on and off.
-        if (overFloorLamp(e)) { setLampLit(!floorLamp.lit); return; }
         // Touch: first tap reveals the picture, a second tap opens its page.
         if (entry && entry.target === 1 && entry.href) { window.location.href = entry.href; return; }
         setHover(entry && entry.target === 0 ? entry : null);
@@ -400,7 +375,7 @@
     };
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointercancel', stop);
-    canvas.addEventListener('pointerleave', (e) => { if (!dragging && e.pointerType === 'mouse') { setHover(null); setLampLit(false); } });
+    canvas.addEventListener('pointerleave', (e) => { if (!dragging && e.pointerType === 'mouse') { setHover(null); } });
 
     function resize() {
       const w = window.innerWidth, h = window.innerHeight;
@@ -419,10 +394,6 @@
         m.opacity += (p.target - m.opacity) * 0.15;
         p.label.material.opacity = m.opacity;
       });
-      if (floorLamp.light) {
-        const target = floorLamp.lit ? 40 : 0;
-        floorLamp.light.intensity += (target - floorLamp.light.intensity) * 0.2;
-      }
       renderer.render(scene, camera);
     });
   </script>
