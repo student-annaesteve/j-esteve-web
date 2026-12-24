@@ -126,13 +126,19 @@
   /* Main photo */
   .main-photo {
     position: relative;
+    width: 82%;          /* smaller photo with space around it… */
+    margin: 0 auto;
     border-radius: 8px;
-    overflow: hidden;
+    overflow: visible;   /* …so the neighbouring photos peek in at the sides */
     background: transparent;
     aspect-ratio: 982 / 1284;
-    max-height: calc(100vh - 72px);
+    max-height: calc(100vh - 110px);
     touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
   }
+  .main-photo:active { cursor: grabbing; }
+  .main-photo img { -webkit-user-drag: none; }
   /* Photos sit side by side; the current one is full size, the others
      shrink and slide away, so changing photo glides sideways. */
   .main-photo img {
@@ -148,7 +154,7 @@
     will-change: transform;
   }
   .main-photo img.active { transform: translateX(0) scale(1); opacity: 1; }
-  .gallery { display: flex; flex-direction: column; gap: 14px; }
+  .gallery { display: flex; flex-direction: column; gap: 14px; overflow: hidden; padding: 18px 0 4px; }
   .dots { display: flex; justify-content: center; gap: 10px; }
   .dot {
     width: 9px;
@@ -237,7 +243,7 @@
   @media (max-width: 760px) {
     .shop { overflow-x: hidden; }
     .product { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-    .main-photo { max-height: 60vh; aspect-ratio: auto; height: 60vh; }
+    .main-photo { max-height: 56vh; aspect-ratio: auto; height: 56vh; }
     .info { padding: 6px 4px 8px; }
   }
 </style>
@@ -509,16 +515,38 @@ YETILAMP aprende a vivir contigo.`,
       dots.forEach((d, j) => d.setAttribute('aria-current', j === slide ? 'true' : 'false'));
     }
     showSlide(0);
-    // Swipe left/right on the photo to change it (phones).
+    // Drag (mouse) or swipe (touch) left/right on the photo to change it.
     let swipeX = null;
     const slidesEl = document.getElementById('slides');
     slidesEl.addEventListener('pointerdown', (e) => { swipeX = e.clientX; });
-    slidesEl.addEventListener('pointerup', (e) => {
+    const endSwipe = (e) => {
       if (swipeX === null) return;
       const dx = e.clientX - swipeX;
       if (Math.abs(dx) > 40) showSlide(slide + (dx < 0 ? 1 : -1));
       swipeX = null;
-    });
+    };
+    slidesEl.addEventListener('pointerup', endSwipe);
+    slidesEl.addEventListener('pointerleave', endSwipe);
+    // Two-finger sideways swipe on a trackpad (or shift + mouse wheel).
+    // One photo per gesture: movement adds up until it passes a threshold,
+    // then further scrolling is ignored until the gesture settles.
+    let wheelSum = 0;
+    let wheelLock = false;
+    let wheelIdle = null;
+    slidesEl.addEventListener('wheel', (e) => {
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+      if (!dx) return;            // vertical scrolling still scrolls the window
+      e.preventDefault();
+      clearTimeout(wheelIdle);
+      wheelIdle = setTimeout(() => { wheelSum = 0; wheelLock = false; }, 180);
+      if (wheelLock) return;
+      wheelSum += dx;
+      if (Math.abs(wheelSum) > 50) {
+        showSlide(slide + (wheelSum > 0 ? 1 : -1));
+        wheelSum = 0;
+        wheelLock = true;
+      }
+    }, { passive: false });
     shop.addEventListener('keydown', (e) => {
       if (e.target.closest('summary, button, a')) return;
       if (e.key === 'ArrowRight') showSlide(slide + 1);
