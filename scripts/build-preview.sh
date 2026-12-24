@@ -17,6 +17,10 @@ find images -maxdepth 1 \( -name "*.png" -o -name "*.jpg" \) -exec cp {} "$OUT/i
 {
   printf 'window.ROOM_GLB_B64="'
   base64 < models/room.glb | tr -d '\n'
+  printf '";\nwindow.YETILAMP_OFF_B64="'
+  base64 < models/yetilamp-off.glb | tr -d '\n'
+  printf '";\nwindow.YETILAMP_ON_B64="'
+  base64 < models/yetilamp-on.glb | tr -d '\n'
   printf '";\nwindow.createImageBitmap=undefined;\n'
 } > "$OUT/room-data.js"
 sed -i '' 's#<script type="importmap">#<script src="room-data.js"></script>\n<script type="importmap">#' "$OUT/index.html"
