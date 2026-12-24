@@ -387,6 +387,11 @@
       { box: [2.3, 2.25, -1.6, 3.3, 2.9, -0.5], maxSize: 0.7 },       // grass planter on top of the bookshelf
       { box: [2.6, 2.47, 1.05, 3.0, 3.0, 1.7], maxSize: 0.7 },        // grass planter on the top wall shelf
       { box: [2.6, 2.47, 1.92, 3.0, 3.0, 2.2], maxSize: 0.5 },        // small plant in its pot, right of the vase
+      // On the desk, keep only the lamp, the tall speaker, the camera beside it and the
+      // computer (monitor and keyboard); take out the rest:
+      { box: [2.3, 0.72, 0.0, 2.65, 0.9, 0.27], maxSize: 0.5 },       // black object at the front left
+      { box: [2.3, 0.72, 0.82, 2.72, 0.95, 1.26], maxSize: 0.5 },     // mouse and headphones
+      { box: [2.3, 0.7, 1.24, 3.0, 0.95, 1.6], maxSize: 0.5 },        // small device on the right
     ];
     function removeFromStudio(model) {
       model.updateMatrixWorld(true);
