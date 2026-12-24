@@ -86,6 +86,8 @@
     by George.Levchenko, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
     · Sewing machine: <a href="https://sketchfab.com/3d-models/astralux-sewing-machine-a4a38f6e0eae4da6b1d08720eb933c68" target="_blank" rel="noopener">“AstraLux sewing machine”</a>
     by SlagPerch 3D, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+    · Computer: <a href="https://sketchfab.com/3d-models/apple-imac-27-inch-retina-5k-late-2015-3d8da1f1492e47adb4424f4208951a15" target="_blank" rel="noopener">“Apple iMac 27-inch Retina 5K (Late 2015)”</a>
+    by dub, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
   </p>
 
   <script type="module">
@@ -394,13 +396,13 @@
       { box: [2.3, 0.72, 0.0, 2.65, 0.9, 0.27], maxSize: 0.5 },       // black object at the front left
       { box: [2.3, 0.72, 0.82, 2.72, 0.95, 1.26], maxSize: 0.5 },     // mouse and headphones
       { box: [2.3, 0.7, 1.24, 3.0, 0.95, 1.6], maxSize: 0.5 },        // small device on the right
+      // The painted computer set (monitor, keyboard, mouse, speaker, camera, cable) makes
+      // way for the iMac model; the desk lamp (base at z -0.29) stays:
+      { box: [2.45, 0.72, -0.2, 2.95, 1.4, 0.95], maxSize: 0.8 },
     ];
     // Painted things we move instead: whole strokes inside the box (same rules as above)
     // are shifted by `by` (metres, [x, y, z]).
     const STUDIO_MOVE = [
-      // The computer (monitor, its stand, keyboard and mouse) a bit to the left in the
-      // desk view (-z), leaving the speaker, its camera and the cable behind.
-      { box: [2.45, 0.72, 0.16, 2.95, 1.4, 0.95], maxSize: 0.8, by: [0, 0, -0.12] },
     ];
     function removeFromStudio(model) {
       model.updateMatrixWorld(true);
@@ -599,6 +601,20 @@
       holder.updateMatrixWorld(true);
       b = new THREE.Box3().setFromObject(holder, true);   // exact shape, so it sits on the desk
       holder.position.set(SEWING.x - (b.min.x + b.max.x) / 2, SEWING.deskY - b.min.y, SEWING.z - (b.min.z + b.max.z) / 2);
+      inside.scene.add(holder);
+    });
+    // The iMac set on the desk, where the painted computer was, facing the room (-x).
+    const IMAC = { x: 2.7, z: 0.4, deskY: 0.752, height: 0.52, yaw: 0 };
+    loadModel('models/imac.glb', window.IMAC_B64, (gltf) => {
+      const set = gltf.scene;
+      const holder = new THREE.Group();
+      holder.add(set);
+      let b = new THREE.Box3().setFromObject(set, true);
+      set.scale.setScalar(IMAC.height / b.getSize(new THREE.Vector3()).y);
+      holder.rotation.y = IMAC.yaw;
+      holder.updateMatrixWorld(true);
+      b = new THREE.Box3().setFromObject(holder, true);
+      holder.position.set(IMAC.x - (b.min.x + b.max.x) / 2, IMAC.deskY - b.min.y, IMAC.z - (b.min.z + b.max.z) / 2);
       inside.scene.add(holder);
     });
     loadModel('models/printer.glb', window.PRINTER_B64, (gltf) => {
