@@ -43,7 +43,7 @@
 </script>
 </head>
 <body>
-  <canvas id="scene" aria-label="Paisaje de montaña 360°: arrastra para girar"></canvas>
+  <canvas id="scene" aria-label="Bosque nevado 360°: arrastra para girar"></canvas>
 
   <a class="home" href="index.html" aria-label="Volver a la página principal">
     <img class="logo" src="images/logo.png" alt="J.Esteve — Objects · Lighting · Fashion">
@@ -72,9 +72,9 @@
       scene.background = tex;
     };
     const loader = new RGBELoader();
-    if (window.MOUNTAINS_HDR_B64) {
+    if (window.PANORAMA_HDR_B64) {
       // Preview build: the panorama is embedded in the page (no network allowed there).
-      const bytes = Uint8Array.from(atob(window.MOUNTAINS_HDR_B64), (c) => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(window.PANORAMA_HDR_B64), (c) => c.charCodeAt(0));
       const data = loader.parse(bytes.buffer);
       const tex = new THREE.DataTexture(data.data, data.width, data.height, THREE.RGBAFormat, data.type);
       tex.colorSpace = THREE.LinearSRGBColorSpace;
@@ -83,7 +83,7 @@
       tex.needsUpdate = true;
       onTexture(tex);
     } else {
-      loader.load('images/mountains.hdr', onTexture);
+      loader.load('images/snowy-forest.hdr', onTexture);
     }
 
     // Yaw only: turn around the vertical axis, no looking up or down.

@@ -21,10 +21,10 @@ cp images/*.png "$OUT/images/"
 } > "$OUT/room-data.js"
 sed -i '' 's#<script type="importmap">#<script src="room-data.js"></script>\n<script type="importmap">#' "$OUT/index.html"
 
-# Lamp page: mountain panorama
+# Lamp page: snowy forest panorama
 {
-  printf 'window.MOUNTAINS_HDR_B64="'
-  base64 < images/mountains.hdr | tr -d '\n'
+  printf 'window.PANORAMA_HDR_B64="'
+  base64 < images/snowy-forest.hdr | tr -d '\n'
   printf '";\n'
-} > "$OUT/mountains-data.js"
-sed -i '' 's#<script type="importmap">#<script src="mountains-data.js"></script>\n<script type="importmap">#' "$OUT/lamp.html"
+} > "$OUT/panorama-data.js"
+sed -i '' 's#<script type="importmap">#<script src="panorama-data.js"></script>\n<script type="importmap">#' "$OUT/lamp.html"
