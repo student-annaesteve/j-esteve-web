@@ -55,6 +55,8 @@
   <p class="credit">
     Room: <a href="https://sketchfab.com/3d-models/vr-moody-lighting-art-gallery-scene-06-00096961521145f9a8c964fd98c3dca0" target="_blank" rel="noopener">“VR Moody Lighting Art Gallery Scene 06”</a>
     by BehNaM, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+    · Studio: <a href="https://sketchfab.com/3d-models/tilt-brush-studio-space-346edb3982634d76ba37f6f63144bf0e" target="_blank" rel="noopener">“Tilt Brush - Studio Space”</a>
+    by Joshua Eiten, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
   </p>
 
   <script type="module">
@@ -206,14 +208,16 @@
       paint('images/logo-hole.png', logoH, (w, h) => [-toLeft + margin * 0.2 + w / 2, toTop - margin * 0.6 - h / 2],
         (logo, w, h) => {
           const DOT = { x0: 153, y0: 156, x1: 194, y1: 201 };   // the dot in logo.png (703 x 313 px)
-          new THREE.TextureLoader().load('images/dot-view.png', (tex) => {
-            tex.colorSpace = THREE.SRGBColorSpace;
+          new THREE.TextureLoader().load('images/dot-mask.png', (mask) => {
+            const dotW = w * (DOT.x1 - DOT.x0) / 703;
             const view = new THREE.Mesh(
-              new THREE.PlaneGeometry(w * (DOT.x1 - DOT.x0) / 703, h * (DOT.y1 - DOT.y0) / 313),
-              new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+              new THREE.PlaneGeometry(dotW, h * (DOT.y1 - DOT.y0) / 313),
+              studio.portalMaterial(mask)
             );
             view.position.set(w * ((DOT.x0 + DOT.x1) / 2 / 703 - 0.5), h * (0.5 - (DOT.y0 + DOT.y1) / 2 / 313), -hit.distance * 0.0008);
             logo.add(view);                               // just behind the painted ring
+            logo.updateMatrixWorld(true);
+            studio.place(view.getWorldPosition(new THREE.Vector3()), dotW / 2, hit.distance);
           });
         });
       // ...and the running figure is on the right, feet on the floor.
@@ -290,6 +294,87 @@
 
         if (p.floorLamp) placeFloorLamp(room, group, x, base);
       });
+    }
+
+    // ---- The studio behind the artist's wall, seen through the dot of "J.Esteve" ----
+    // It lives in its own scene (so the wall never hides it). Each frame it is drawn
+    // from the visitor's camera into a texture, and the dot shows that texture at
+    // the same screen pixels: a hole in the wall with the studio behind it.
+    const studio = {
+      scene: new THREE.Scene(),
+      target: new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }),
+      model: null,
+      view: null,
+      portalMaterial(mask) {
+        const m = new THREE.ShaderMaterial({
+          uniforms: { view: { value: this.target.texture }, mask: { value: mask }, res: { value: new THREE.Vector2(1, 1) } },
+          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `uniform sampler2D view; uniform sampler2D mask; uniform vec2 res; varying vec2 vUv;
+            void main() {
+              gl_FragColor = vec4(texture2D(view, gl_FragCoord.xy / res).rgb, texture2D(mask, vUv).a);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }`,
+          transparent: true,
+          depthWrite: false,
+        });
+        this.view = m;
+        return m;
+      },
+      // Put the studio behind the wall, on the line from the camera through the dot,
+      // sized so the whole studio fills the dot.
+      place(dotPos, dotRadius, wallDist) {
+        this.anchor = { dotPos, dotRadius, wallDist };
+        this.fit();
+      },
+      fit() {
+        if (!this.model || !this.anchor) return;
+        const { dotPos, dotRadius, wallDist } = this.anchor;
+        const dir = dotPos.clone().sub(camera.position);
+        const dCam = dir.length();
+        dir.normalize();
+        const L = dCam + wallDist * STUDIO.behind;
+        const m = this.model;
+        m.scale.setScalar(1);
+        m.position.set(0, 0, 0);
+        m.rotation.set(0, STUDIO.yaw, 0);
+        m.updateMatrixWorld(true);
+        const sphere = new THREE.Box3().setFromObject(m).getBoundingSphere(new THREE.Sphere());
+        const s = (dotRadius * (L / dCam) * STUDIO.fill) / sphere.radius;
+        m.scale.setScalar(s);
+        m.position.copy(camera.position).addScaledVector(dir, L).sub(sphere.center.multiplyScalar(s));
+      },
+    };
+    const STUDIO = { yaw: -Math.PI / 2, behind: 0.4, fill: 1.6, background: 0xf3efe8 };
+    studio.scene.background = new THREE.Color(STUDIO.background);
+    loadModel('models/studio.glb', window.STUDIO_B64, (gltf) => {
+      const model = gltf.scene;
+      // Tilt Brush strokes are unlit paint: show their own colours, no shading.
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const old = o.material;
+        const glow = /light|highlighter/i.test(old.name);
+        o.material = new THREE.MeshBasicMaterial({
+          map: old.map || null,
+          vertexColors: !!o.geometry.attributes.color,
+          transparent: old.transparent || glow,
+          blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+          depthWrite: !glow,
+          side: THREE.DoubleSide,
+        });
+      });
+      studio.model = model;
+      studio.scene.add(model);
+      studio.fit();
+    });
+    const frustum = new THREE.Frustum();
+    function renderStudio() {
+      if (!studio.view || !studio.model || !studio.anchor) return;
+      frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      if (!frustum.containsPoint(studio.anchor.dotPos)) return;   // the wall is out of view
+      renderer.setRenderTarget(studio.target);
+      renderer.render(studio.scene, camera);
+      renderer.setRenderTarget(null);
     }
 
     // ---- The 3D Yeti Lamp on the floor, under its picture: off, lights up on hover ----
@@ -455,6 +540,10 @@
     function resize() {
       const w = window.innerWidth, h = window.innerHeight;
       renderer.setSize(w, h, false);
+      const px = renderer.getDrawingBufferSize(new THREE.Vector2());
+      studio.target.setSize(px.x, px.y);
+      if (studio.view) studio.view.uniforms.res.value.copy(px);
+      studio.res = px;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
@@ -473,6 +562,9 @@
       floorLamp.materials.forEach((m) => { m.emissiveIntensity = m.userData.maxGlow * floorLamp.glow; });
       if (floorLamp.light) floorLamp.light.intensity = 40 * floorLamp.glow;
       if (floorLamp.core) floorLamp.core.visible = floorLamp.glow > 0.02;
+      camera.updateMatrixWorld();
+      if (studio.view && studio.res) studio.view.uniforms.res.value.copy(studio.res);
+      renderStudio();
       renderer.render(scene, camera);
     });
   </script>

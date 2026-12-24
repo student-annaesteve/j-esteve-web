@@ -18,6 +18,9 @@ find images -maxdepth 1 \( -name "*.png" -o -name "*.jpg" \) -exec cp {} "$OUT/i
 # fur thinned to 30% so it stays a reasonable size.
 TMP="$(mktemp -d)"; LAMP="$TMP/yetilamp.glb"
 npx -y @gltf-transform/cli@4.1.1 simplify --ratio 0.3 --error 0.01 models/yetilamp.glb "$LAMP" >/dev/null
+# The studio behind the artist's wall: same model, just written without meshopt.
+STUDIO="$TMP/studio.glb"
+npx -y @gltf-transform/cli@4.1.1 simplify --ratio 1 --error 0 models/studio.glb "$STUDIO" >/dev/null
 
 # Main page: gallery room model
 {
@@ -25,6 +28,8 @@ npx -y @gltf-transform/cli@4.1.1 simplify --ratio 0.3 --error 0.01 models/yetila
   base64 < models/room.glb | tr -d '\n'
   printf '";\nwindow.YETILAMP_B64="'
   base64 < "$LAMP" | tr -d '\n'
+  printf '";\nwindow.STUDIO_B64="'
+  base64 < "$STUDIO" | tr -d '\n'
   printf '";\nwindow.createImageBitmap=undefined;\n'
 } > "$OUT/room-data.js"
 rm -rf "$TMP"
