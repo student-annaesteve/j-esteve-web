@@ -400,9 +400,19 @@
       // way for the iMac model; the desk lamp (base at z -0.29) stays:
       { box: [2.45, 0.72, -0.2, 2.95, 1.4, 0.95], maxSize: 0.8 },
     ];
-    // Painted things we move instead: whole strokes inside the box (same rules as above)
-    // are shifted by `by` (metres, [x, y, z]).
-    const STUDIO_MOVE = [
+    // Painted things we reshape instead: whole strokes inside the box (same rules as
+    // above) are stretched away from `pivot` by `scale` (per axis) and then shifted by
+    // `by` (metres, world space).
+    // The desk is made larger: its left end goes out to the bookshelf (z -0.26 → -0.45,
+    // the right end at the plant stays) and its front comes 17 cm toward the room
+    // (x 2.29 → 2.12, the back at the wall stays). Its white legs follow.
+    const DESK_STRETCH = { pivot: [2.94, 0, 1.62], scale: [(2.94 - 2.12) / (2.94 - 2.29), 1, (1.62 + 0.45) / (1.62 + 0.26)] };
+    const STUDIO_STRETCH = [
+      { box: [2.24, 0.65, -0.3, 2.96, 0.765, 1.66], maxSize: 2.0, ...DESK_STRETCH },   // the desk top and its edges
+      { box: [2.3, -0.05, -0.12, 2.95, 0.77, 0.08], maxSize: 0.8, ...DESK_STRETCH },   // left legs
+      { box: [2.3, -0.05, 1.2, 2.95, 0.77, 1.45], maxSize: 0.8, ...DESK_STRETCH },     // right legs
+      // The black office chair steps back from the new front edge.
+      { box: [1.4, -0.05, 0.1, 2.6, 1.3, 0.9], maxSize: 1.0, pivot: [0, 0, 0], scale: [1, 1, 1], by: [-0.2, 0, 0] },
     ];
     function removeFromStudio(model) {
       model.updateMatrixWorld(true);
@@ -410,10 +420,12 @@
         box: new THREE.Box3(new THREE.Vector3(...r.box.slice(0, 3)), new THREE.Vector3(...r.box.slice(3))),
         maxSize: r.maxSize,
       }));
-      const moves = STUDIO_MOVE.map((r) => ({
+      const moves = STUDIO_STRETCH.map((r) => ({
         box: new THREE.Box3(new THREE.Vector3(...r.box.slice(0, 3)), new THREE.Vector3(...r.box.slice(3))),
         maxSize: r.maxSize,
-        by: new THREE.Vector3(...r.by),
+        pivot: new THREE.Vector3(...r.pivot),
+        scale: new THREE.Vector3(...r.scale),
+        by: new THREE.Vector3(...(r.by || [0, 0, 0])),
       }));
       const v = new THREE.Vector3(), size = new THREE.Vector3();
       model.traverse((o) => {
@@ -440,18 +452,16 @@
           if (zones.some(fits)) gone.add(r);
           else {
             const m = moves.find(fits);
-            if (m) moved.set(r, m.by);
+            if (m) moved.set(r, m);
           }
         });
         if (moved.size) {
-          // The world-space shift, turned into this mesh's own units.
-          const toLocal = new THREE.Matrix3().setFromMatrix4(o.matrixWorld.clone().invert());
-          const d = new THREE.Vector3();
+          const toLocal = o.matrixWorld.clone().invert();
           for (let i = 0; i < pos.count; i++) {
-            const by = moved.get(find(i));
-            if (!by) continue;
-            d.copy(by).applyMatrix3(toLocal);
-            pos.setXYZ(i, pos.getX(i) + d.x, pos.getY(i) + d.y, pos.getZ(i) + d.z);
+            const m = moved.get(find(i));
+            if (!m) continue;
+            v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).sub(m.pivot).multiply(m.scale).add(m.pivot).add(m.by).applyMatrix4(toLocal);
+            pos.setXYZ(i, v.x, v.y, v.z);
           }
           pos.needsUpdate = true;
           o.geometry.computeBoundingSphere();
@@ -604,7 +614,7 @@
       inside.scene.add(holder);
     });
     // The iMac set on the desk, where the painted computer was, facing the room (-x).
-    const IMAC = { x: 2.7, z: 0.4, deskY: 0.752, height: 0.52, yaw: 0 };
+    const IMAC = { x: 2.7, z: 0.2, deskY: 0.752, height: 0.52, yaw: 0 };
     loadModel('models/imac.glb', window.IMAC_B64, (gltf) => {
       const set = gltf.scene;
       const holder = new THREE.Group();
