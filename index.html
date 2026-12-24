@@ -202,11 +202,15 @@
           scene.add(mesh);
         });
       };
-      const margin = wallW * 0.05;
-      // The title in the wall's top-left corner.
-      paint('images/logo.png', hit.distance * 0.09, (w, h) => [-toLeft + margin + w / 2, toTop - margin - h / 2]);
-      // The running figure, a bit to the right of centre.
-      paint('images/mural-figure.png', hit.distance * 0.2, (w, h) => [wallW * 0.12 + (toRight - toLeft) / 2, -h * 0.25]);
+      const toBottom = reach(up.clone().negate());
+      const wallH = toTop + toBottom;
+      const margin = wallW * 0.04;
+      // A diagonal composition: the big title fills the upper-left part of the wall...
+      const LOGO_ASPECT = 703 / 313;
+      const logoH = Math.min((wallW * 0.6) / LOGO_ASPECT, wallH * 0.52);
+      paint('images/logo.png', logoH, (w, h) => [-toLeft + margin + w / 2, toTop - margin - h / 2]);
+      // ...and the running figure is on the right, feet on the floor.
+      paint('images/mural-figure.png', wallH * 0.6, (w, h) => [toRight - margin * 0.6 - w / 2, -toBottom + h / 2 + wallH * 0.01]);
     }
 
     function hangPictures(room, size) {
