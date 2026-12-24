@@ -382,6 +382,7 @@
     const STUDIO_REMOVE = [
       { box: [-0.1, 0.38, 1.8, 1.35, 0.9, 2.3], maxSize: 0.6 },   // the tea set on the small low table
       { box: [-0.25, -0.05, -2.8, 0.3, 0.65, -2.05], maxSize: 0.6 },  // the wooden stump and its book
+      { box: [0.6, 2.15, -2.84, 1.87, 3.41, -2.78], maxSize: 1.3 },   // the astronaut picture
     ];
     function removeFromStudio(model) {
       model.updateMatrixWorld(true);
@@ -528,6 +529,20 @@
       const b = new THREE.Box3().setFromObject(holder, true);   // exact shape, so it really touches
       holder.position.set(SKATE.x - (b.min.x + b.max.x) / 2, SKATE.floorY - b.min.y, SKATE.wallZ + 0.002 - b.min.z);
       inside.scene.add(holder);
+    });
+    // The "JakyJoes" drawing hangs where the astronaut picture was (x 0.63–1.84,
+    // y 2.18–3.38 on the wall at z -2.83), as the same height, flat on the wall.
+    const DRAWING = { src: 'images/jakyjoes.jpg', x: 1.235, y: 2.78, height: 1.2, wallZ: -2.83 };
+    new THREE.TextureLoader().load(DRAWING.src, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const w = DRAWING.height * tex.image.width / tex.image.height;
+      const paper = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, DRAWING.height),
+        new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
+      );
+      paper.position.set(DRAWING.x, DRAWING.y, DRAWING.wallZ + 0.003);   // faces the room (+z)
+      inside.scene.add(paper);
     });
     loadModel('models/printer.glb', window.PRINTER_B64, (gltf) => {
       inside.printer = gltf.scene;
